@@ -121,7 +121,7 @@ export function StudioScene({
         enableDamping
         dampingFactor={0.08}
         enablePan={false}
-        minDistance={4.1}
+        minDistance={2.15}
         maxDistance={12.5}
         minPolarAngle={0.18}
         maxPolarAngle={Math.PI / 2 - 0.06}
