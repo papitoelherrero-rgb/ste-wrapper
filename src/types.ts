@@ -6,21 +6,59 @@ export type Screen = 'select' | 'loading' | 'config'
 
 export type CameraView = 'threeQuarter' | 'front' | 'side' | 'rear' | 'roof'
 
-export type PaintMode = 'factory' | 'wrap' | 'ppf'
+export type CoverageMode = 'whole' | 'zones'
+
+export type PaintMode = 'factory' | 'wrap' | 'ppf' | 'design'
 
 export type PpfPackage = 'fullGloss' | 'fullSatin' | 'frontKit'
+
+export type ZonePpf = 'gloss' | 'satin'
 
 export type FinishId = 'gloss' | 'satin' | 'matte' | 'metallic' | 'chrome'
 
 export type FilmId =
-  | 'satinSilver'
-  | 'satinRedChrome'
   | 'satinBlack'
   | 'iceWhite'
+  | 'nardoGrey'
+  | 'satinSilver'
+  | 'midnightBlue'
+  | 'rossoCorsa'
+  | 'rossoFuoco'
+  | 'bordeaux'
+  | 'crimsonMatte'
+  | 'satinRedChrome'
+  | 'acidGreen'
+  | 'violaParsifae'
+  | 'arancioBorealis'
+  | 'rivieraBlue'
+  | 'mintTiffany'
+  | 'emeraldSatin'
+  | 'champagneBronze'
+  | 'midnightChameleon'
   | 'marshGreen'
   | 'petrolGreen'
-  | 'nardoGrey'
-  | 'midnightBlue'
+
+export type FilmGroup = 'signature' | 'reds' | 'exotic'
+
+export type DesignId =
+  | 'none'
+  | 'rallyRetro'
+  | 'scorpion'
+  | 'mintSide'
+  | 'splitHalf'
+  | 'starlight'
+  | 'geoCamo'
+
+export type ZoneId =
+  | 'hood'
+  | 'body'
+  | 'roof'
+  | 'rearQuarter'
+  | 'trunk'
+  | 'frontBumper'
+  | 'rearBumper'
+  | 'mirrors'
+  | 'wheels'
 
 export type TintId = 'clear' | 'light' | 'medium' | 'privacy'
 
@@ -30,7 +68,9 @@ export type CaliperId = 'stock' | 'red' | 'yellow' | 'cyan' | 'black'
 
 export type ServiceInfoId =
   | 'presets'
+  | 'coverage'
   | 'wrap'
+  | 'designs'
   | 'ppf'
   | 'carbonRoof'
   | 'tint'
@@ -39,12 +79,28 @@ export type ServiceInfoId =
   | 'wheels'
   | 'calipers'
 
-export interface ConfigState {
-  model: ModelId
+export interface DesignColors {
+  primary: string
+  secondary: string
+  accent: string
+}
+
+export interface SurfaceSpec {
   paintMode: PaintMode
-  ppf: PpfPackage
   film: FilmId
   finish: FinishId
+  ppf: ZonePpf
+  design: DesignId
+  colors: DesignColors
+}
+
+export interface ConfigState {
+  model: ModelId
+  coverage: CoverageMode
+  selectedZones: ZoneId[]
+  whole: SurfaceSpec
+  zones: Record<ZoneId, SurfaceSpec>
+  ppfPackage: PpfPackage
   carbonRoof: boolean
   tint: TintId
   dechrome: boolean
@@ -57,4 +113,6 @@ export interface FilmSwatch {
   id: FilmId
   color: string
   contrast: string
+  group: FilmGroup
+  chameleon?: boolean
 }

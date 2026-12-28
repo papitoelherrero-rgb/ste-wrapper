@@ -1,14 +1,19 @@
 import type {
   CaliperId,
   ConfigState,
+  DesignColors,
+  DesignId,
   FilmId,
   FilmSwatch,
   FinishId,
   ModelId,
   PpfPackage,
   RimId,
+  SurfaceSpec,
   TintId,
+  ZoneId,
 } from './types'
+import { ZONE_IDS } from './three/zones'
 
 export const WHATSAPP_NUMBER = '393495845021'
 
@@ -19,17 +24,46 @@ export const MODEL_URLS: Record<ModelId, string> = {
 }
 
 export const FILMS: FilmSwatch[] = [
-  { id: 'satinSilver', color: '#c5c8ce', contrast: '#8d9198' },
-  { id: 'satinRedChrome', color: '#9a1c28', contrast: '#5c1018' },
-  { id: 'satinBlack', color: '#1a1a1c', contrast: '#0c0c0d' },
-  { id: 'iceWhite', color: '#e7eef2', contrast: '#c5d0d6' },
-  { id: 'marshGreen', color: '#3f4a38', contrast: '#2a3326' },
-  { id: 'petrolGreen', color: '#0e4d45', contrast: '#08332e' },
-  { id: 'nardoGrey', color: '#8b9096', contrast: '#6c7176' },
-  { id: 'midnightBlue', color: '#15233f', contrast: '#0c1628' },
+  { id: 'satinBlack', color: '#1a1a1c', contrast: '#0c0c0d', group: 'signature' },
+  { id: 'iceWhite', color: '#e7eef2', contrast: '#c5d0d6', group: 'signature' },
+  { id: 'nardoGrey', color: '#8b9096', contrast: '#6c7176', group: 'signature' },
+  { id: 'satinSilver', color: '#c5c8ce', contrast: '#8d9198', group: 'signature' },
+  { id: 'midnightBlue', color: '#15233f', contrast: '#0c1628', group: 'signature' },
+  { id: 'rossoCorsa', color: '#c8102e', contrast: '#7a0a1c', group: 'reds' },
+  { id: 'rossoFuoco', color: '#e23b2f', contrast: '#8f1d16', group: 'reds' },
+  { id: 'bordeaux', color: '#6b1d2a', contrast: '#3d1018', group: 'reds' },
+  { id: 'crimsonMatte', color: '#8e1b2c', contrast: '#54101a', group: 'reds' },
+  { id: 'satinRedChrome', color: '#9a1c28', contrast: '#5c1018', group: 'reds' },
+  { id: 'acidGreen', color: '#b6f23a', contrast: '#6d9418', group: 'exotic' },
+  { id: 'violaParsifae', color: '#5b2d8e', contrast: '#34185a', group: 'exotic' },
+  { id: 'arancioBorealis', color: '#ff6a13', contrast: '#b34408', group: 'exotic' },
+  { id: 'rivieraBlue', color: '#1f6fbf', contrast: '#123f70', group: 'exotic' },
+  { id: 'mintTiffany', color: '#7fe0d4', contrast: '#3aa89c', group: 'exotic' },
+  { id: 'emeraldSatin', color: '#0f6b4c', contrast: '#08402d', group: 'exotic' },
+  { id: 'champagneBronze', color: '#b08a57', contrast: '#6e5432', group: 'exotic' },
+  { id: 'midnightChameleon', color: '#1a2744', contrast: '#6b3fa0', group: 'exotic', chameleon: true },
+  { id: 'marshGreen', color: '#3f4a38', contrast: '#2a3326', group: 'exotic' },
+  { id: 'petrolGreen', color: '#0e4d45', contrast: '#08332e', group: 'exotic' },
+]
+
+export const FILM_GROUPS: { id: FilmSwatch['group']; films: FilmId[] }[] = [
+  { id: 'signature', films: FILMS.filter((film) => film.group === 'signature').map((film) => film.id) },
+  { id: 'reds', films: FILMS.filter((film) => film.group === 'reds').map((film) => film.id) },
+  { id: 'exotic', films: FILMS.filter((film) => film.group === 'exotic').map((film) => film.id) },
 ]
 
 export const FINISHES: FinishId[] = ['gloss', 'satin', 'matte', 'metallic', 'chrome']
+
+export const DESIGNS: DesignId[] = ['rallyRetro', 'scorpion', 'mintSide', 'splitHalf', 'starlight', 'geoCamo']
+
+export const DESIGN_DEFAULTS: Record<Exclude<DesignId, 'none'>, DesignColors> = {
+  rallyRetro: { primary: '#f0c419', secondary: '#1b2a6b', accent: '#6b2d8b' },
+  scorpion: { primary: '#c8102e', secondary: '#f0c419', accent: '#111114' },
+  mintSide: { primary: '#2a2d31', secondary: '#3dffc8', accent: '#111114' },
+  splitHalf: { primary: '#111114', secondary: '#c8102e', accent: '#e7eef2' },
+  starlight: { primary: '#070914', secondary: '#dce7ff', accent: '#7a5cff' },
+  geoCamo: { primary: '#1c2118', secondary: '#3d4634', accent: '#8a9078' },
+}
 
 export const TINTS: TintId[] = ['clear', 'light', 'medium', 'privacy']
 
@@ -74,13 +108,34 @@ export function filmById(id: FilmId): FilmSwatch {
   return FILMS.find((film) => film.id === id) ?? FILMS[0]
 }
 
+export function defaultSurface(model: ModelId): SurfaceSpec {
+  return {
+    paintMode: 'factory',
+    film: model === 'urus' ? 'arancioBorealis' : model === 'c63' ? 'satinBlack' : 'rossoCorsa',
+    finish: 'gloss',
+    ppf: 'gloss',
+    design: 'none',
+    colors: { ...DESIGN_DEFAULTS.rallyRetro },
+  }
+}
+
+export function cloneSurface(surface: SurfaceSpec): SurfaceSpec {
+  return { ...surface, colors: { ...surface.colors } }
+}
+
+export function defaultZones(model: ModelId): Record<ZoneId, SurfaceSpec> {
+  const base = defaultSurface(model)
+  return Object.fromEntries(ZONE_IDS.map((zone) => [zone, cloneSurface(base)])) as Record<ZoneId, SurfaceSpec>
+}
+
 export function defaultConfig(model: ModelId): ConfigState {
   return {
     model,
-    paintMode: 'factory',
-    ppf: 'fullGloss',
-    film: model === 'urus' ? 'satinBlack' : model === 'c63' ? 'satinRedChrome' : 'satinSilver',
-    finish: 'gloss',
+    coverage: 'whole',
+    selectedZones: ['hood'],
+    whole: defaultSurface(model),
+    zones: defaultZones(model),
+    ppfPackage: 'fullGloss',
     carbonRoof: false,
     tint: 'clear',
     dechrome: false,
@@ -90,66 +145,177 @@ export function defaultConfig(model: ModelId): ConfigState {
   }
 }
 
-export const PRESETS: { id: string; model: ModelId; apply: () => ConfigState }[] = [
+export function surfaceForZone(config: ConfigState, zone: ZoneId): SurfaceSpec {
+  if (zone === 'wheels') {
+    if (config.coverage === 'zones') return config.zones.wheels
+    return defaultSurface(config.model)
+  }
+  if (config.coverage === 'whole') {
+    if (config.whole.paintMode === 'ppf' && config.ppfPackage === 'frontKit') {
+      if (zone === 'hood' || zone === 'frontBumper' || zone === 'mirrors') {
+        return { ...config.whole, paintMode: 'ppf', ppf: 'gloss' }
+      }
+      return { ...defaultSurface(config.model), film: config.whole.film }
+    }
+    return config.whole
+  }
+  return config.zones[zone]
+}
+
+function withWhole(config: ConfigState, patch: Partial<SurfaceSpec>): ConfigState {
+  const whole = { ...config.whole, ...patch, colors: { ...(patch.colors ?? config.whole.colors) } }
+  const zones = { ...config.zones }
+  for (const zone of ZONE_IDS) {
+    if (zone === 'wheels') continue
+    zones[zone] = cloneSurface(whole)
+  }
+  return { ...config, whole, zones }
+}
+
+export function applySurfacePatch(config: ConfigState, patch: Partial<SurfaceSpec>): ConfigState {
+  if (config.coverage === 'whole') return withWhole(config, patch)
+  const zones = { ...config.zones }
+  for (const zone of config.selectedZones) {
+    zones[zone] = { ...zones[zone], ...patch, colors: { ...(patch.colors ?? zones[zone].colors) } }
+  }
+  return { ...config, zones }
+}
+
+export function applyPresetLook(model: ModelId, recipe: Partial<ConfigState> & { whole?: SurfaceSpec }): ConfigState {
+  const base = defaultConfig(model)
+  const whole = recipe.whole ? cloneSurface(recipe.whole) : cloneSurface(base.whole)
+  const zones = defaultZones(model)
+  for (const zone of ZONE_IDS) {
+    zones[zone] = cloneSurface(recipe.zones?.[zone] ?? (zone === 'wheels' ? defaultSurface(model) : whole))
+  }
+  return {
+    ...base,
+    ...recipe,
+    model,
+    whole,
+    zones,
+    selectedZones: recipe.selectedZones ?? base.selectedZones,
+  }
+}
+
+export const PRESETS: { id: string; apply: (model: ModelId) => ConfigState }[] = [
   {
     id: 'm2silver',
-    model: 'm2',
-    apply: () => ({
-      ...defaultConfig('m2'),
-      paintMode: 'wrap',
-      film: 'satinSilver',
-      finish: 'satin',
-      carbonRoof: true,
-      tint: 'privacy',
-      dechrome: true,
-      rims: 'glossBlack',
-      calipers: 'red',
-    }),
+    apply: (model) =>
+      applyPresetLook(model, {
+        coverage: 'whole',
+        whole: {
+          paintMode: 'wrap',
+          film: 'satinSilver',
+          finish: 'satin',
+          ppf: 'gloss',
+          design: 'none',
+          colors: { ...DESIGN_DEFAULTS.rallyRetro },
+        },
+        carbonRoof: true,
+        tint: 'privacy',
+        dechrome: true,
+        rims: 'glossBlack',
+        calipers: 'red',
+      }),
   },
   {
     id: 'amgRed',
-    model: 'c63',
-    apply: () => ({
-      ...defaultConfig('c63'),
-      paintMode: 'wrap',
-      film: 'satinRedChrome',
-      finish: 'chrome',
-      tint: 'medium',
-      dechrome: true,
-      ceramic: true,
-      rims: 'glossBlack',
-      calipers: 'red',
-    }),
+    apply: (model) =>
+      applyPresetLook(model, {
+        coverage: 'whole',
+        whole: {
+          paintMode: 'wrap',
+          film: 'satinRedChrome',
+          finish: 'chrome',
+          ppf: 'gloss',
+          design: 'none',
+          colors: { ...DESIGN_DEFAULTS.scorpion },
+        },
+        tint: 'medium',
+        dechrome: true,
+        ceramic: true,
+        rims: 'glossBlack',
+        calipers: 'red',
+      }),
   },
   {
     id: 'urusStealth',
-    model: 'urus',
-    apply: () => ({
-      ...defaultConfig('urus'),
-      paintMode: 'ppf',
-      ppf: 'fullSatin',
-      film: 'satinBlack',
-      finish: 'satin',
-      tint: 'privacy',
-      dechrome: true,
-      ceramic: true,
-      rims: 'bronze',
-      calipers: 'yellow',
-    }),
+    apply: (model) =>
+      applyPresetLook(model, {
+        coverage: 'whole',
+        whole: {
+          paintMode: 'ppf',
+          film: 'satinBlack',
+          finish: 'satin',
+          ppf: 'satin',
+          design: 'none',
+          colors: { ...DESIGN_DEFAULTS.geoCamo },
+        },
+        ppfPackage: 'fullSatin',
+        tint: 'privacy',
+        dechrome: true,
+        ceramic: true,
+        rims: 'bronze',
+        calipers: 'yellow',
+      }),
   },
   {
     id: 'm2Nardo',
-    model: 'm2',
-    apply: () => ({
-      ...defaultConfig('m2'),
-      paintMode: 'wrap',
-      film: 'nardoGrey',
-      finish: 'gloss',
-      tint: 'medium',
-      dechrome: true,
-      ceramic: true,
-      rims: 'gunmetal',
-      calipers: 'black',
-    }),
+    apply: (model) =>
+      applyPresetLook(model, {
+        coverage: 'whole',
+        whole: {
+          paintMode: 'wrap',
+          film: 'nardoGrey',
+          finish: 'gloss',
+          ppf: 'gloss',
+          design: 'none',
+          colors: { ...DESIGN_DEFAULTS.mintSide },
+        },
+        tint: 'medium',
+        dechrome: true,
+        ceramic: true,
+        rims: 'gunmetal',
+        calipers: 'black',
+      }),
+  },
+  {
+    id: 'rallyRetro',
+    apply: (model) =>
+      applyPresetLook(model, {
+        coverage: 'whole',
+        whole: {
+          paintMode: 'design',
+          film: 'satinBlack',
+          finish: 'gloss',
+          ppf: 'gloss',
+          design: 'rallyRetro',
+          colors: { ...DESIGN_DEFAULTS.rallyRetro },
+        },
+        tint: 'medium',
+        dechrome: true,
+        rims: 'glossBlack',
+        calipers: 'yellow',
+      }),
+  },
+  {
+    id: 'starlight',
+    apply: (model) =>
+      applyPresetLook(model, {
+        coverage: 'whole',
+        whole: {
+          paintMode: 'design',
+          film: 'midnightBlue',
+          finish: 'gloss',
+          ppf: 'gloss',
+          design: 'starlight',
+          colors: { ...DESIGN_DEFAULTS.starlight },
+        },
+        tint: 'privacy',
+        ceramic: true,
+        rims: 'satinBlack',
+        calipers: 'cyan',
+      }),
   },
 ]

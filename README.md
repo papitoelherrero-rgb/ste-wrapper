@@ -1,6 +1,6 @@
 # Ste Wrapper 3D Configurator
 
-Interactive car wrap, XPEL PPF, and window tinting configurator for Ste Wrapper in Verona.
+Interactive car wrap, custom graphics, per-zone bodywork, XPEL PPF, and window tinting configurator for Ste Wrapper in Verona.
 
 ```bash
 npm install

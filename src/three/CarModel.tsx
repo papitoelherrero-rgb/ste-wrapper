@@ -161,23 +161,12 @@ export function CarModel({ config }: { config: ConfigState }) {
   }, [gltf.scene, config.model])
 
   useLayoutEffect(() => {
-    const size = prepared.box.getSize(new THREE.Vector3())
-    const uniforms = prepared.paint.userData.uniforms as {
-      uRoofMinY: { value: number }
-      uCabinMinZ: { value: number }
-      uCabinMaxZ: { value: number }
-      uFrontMinZ: { value: number }
-    }
-    uniforms.uRoofMinY.value = prepared.box.min.y + size.y * 0.78
-    uniforms.uCabinMinZ.value = prepared.box.min.z + size.z * 0.22
-    uniforms.uCabinMaxZ.value = prepared.box.min.z + size.z * 0.62
-    uniforms.uFrontMinZ.value = prepared.box.min.z + size.z * 0.78
-    applyPaintMaterial(prepared.paint, config)
+    applyPaintMaterial(prepared.paint, config, prepared.box)
     applyGlassMaterial(prepared.glass, config)
     for (const material of prepared.trimCache.values()) {
       applyTrimMaterial(material as THREE.MeshPhysicalMaterial, config.dechrome)
     }
-    if (prepared.rim) applyRimMaterial(prepared.rim as THREE.MeshPhysicalMaterial, config)
+    if (prepared.rim) applyRimMaterial(prepared.rim as THREE.MeshPhysicalMaterial, config, prepared.box)
     if (prepared.caliper) applyCaliperMaterial(prepared.caliper as THREE.MeshPhysicalMaterial, config)
   }, [prepared, config])
 

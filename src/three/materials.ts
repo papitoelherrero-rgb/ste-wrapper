@@ -1,6 +1,15 @@
 import * as THREE from 'three'
-import { CALIPER_COLORS, MODELS, RIM_COLORS, TINT_LOOK, filmById } from '../data'
-import type { ConfigState, FinishId } from '../types'
+import {
+  CALIPER_COLORS,
+  MODELS,
+  RIM_COLORS,
+  TINT_LOOK,
+  filmById,
+  surfaceForZone,
+} from '../data'
+import type { ConfigState, FinishId, SurfaceSpec, ZoneId } from '../types'
+import { DESIGN_GLSL, DESIGN_INDEX } from './designs'
+import { ZONE_CUTS, ZONE_GLSL, ZONE_IDS, ZONE_INDEX, type ZoneCuts } from './zones'
 
 let carbonTexture: THREE.CanvasTexture | null = null
 
@@ -35,7 +44,7 @@ export function getCarbonTexture(): THREE.CanvasTexture {
   return carbonTexture
 }
 
-function finishParams(finish: FinishId, ceramic: boolean) {
+export function finishParams(finish: FinishId, ceramic: boolean) {
   const glossBoost = ceramic ? 0.08 : 0
   switch (finish) {
     case 'matte':
@@ -51,26 +60,250 @@ function finishParams(finish: FinishId, ceramic: boolean) {
   }
 }
 
+export interface ZoneLook {
+  color: THREE.Color
+  metalness: number
+  roughness: number
+  clearcoat: number
+  clearcoatRoughness: number
+  design: number
+  primary: THREE.Color
+  secondary: THREE.Color
+  accent: THREE.Color
+  chameleon: number
+}
+
 export interface PaintUniforms {
+  uBoxMin: { value: THREE.Vector3 }
+  uBoxMax: { value: THREE.Vector3 }
   uCarbonRoof: { value: number }
-  uFrontKit: { value: number }
-  uRoofMinY: { value: number }
-  uCabinMinZ: { value: number }
-  uCabinMaxZ: { value: number }
-  uFrontMinZ: { value: number }
   uCarbonMap: { value: THREE.Texture }
+  uCeramic: { value: number }
+  uHighlight: { value: number }
+  uHighlightMask: { value: number }
+  uForceZone: { value: number }
+  uMirrorAx: { value: number }
+  uMirrorY0: { value: number }
+  uMirrorY1: { value: number }
+  uMirrorZ0: { value: number }
+  uMirrorZ1: { value: number }
+  uRoofY: { value: number }
+  uRoofZ0: { value: number }
+  uRoofZ1: { value: number }
+  uRoofAx: { value: number }
+  uHoodZ: { value: number }
+  uHoodY: { value: number }
+  uHoodAx: { value: number }
+  uFrontZ: { value: number }
+  uFrontY: { value: number }
+  uRearZ: { value: number }
+  uRearY: { value: number }
+  uTrunkZ: { value: number }
+  uTrunkAx: { value: number }
+  uTrunkY0: { value: number }
+  uTrunkY1: { value: number }
+  uQuarterAx: { value: number }
+  uQuarterZ0: { value: number }
+  uQuarterZ1: { value: number }
+  uQuarterY0: { value: number }
+  uQuarterY1: { value: number }
+  uZoneColor: { value: THREE.Color[] }
+  uZoneMetal: { value: number[] }
+  uZoneRough: { value: number[] }
+  uZoneCoat: { value: number[] }
+  uZoneCoatRough: { value: number[] }
+  uZoneDesign: { value: number[] }
+  uZonePrimary: { value: THREE.Color[] }
+  uZoneSecondary: { value: THREE.Color[] }
+  uZoneAccent: { value: THREE.Color[] }
+  uZoneChameleon: { value: number[] }
+}
+
+function makeColorArray(): THREE.Color[] {
+  return Array.from({ length: 9 }, () => new THREE.Color('#ffffff'))
+}
+
+function makeNumberArray(fill = 0): number[] {
+  return Array.from({ length: 9 }, () => fill)
+}
+
+export function createPaintUniforms(): PaintUniforms {
+  return {
+    uBoxMin: { value: new THREE.Vector3(-1, 0, -2.3) },
+    uBoxMax: { value: new THREE.Vector3(1, 1.4, 2.3) },
+    uCarbonRoof: { value: 0 },
+    uCarbonMap: { value: getCarbonTexture() },
+    uCeramic: { value: 0 },
+    uHighlight: { value: 0 },
+    uHighlightMask: { value: 0 },
+    uForceZone: { value: -1 },
+    uMirrorAx: { value: 0.88 },
+    uMirrorY0: { value: 0.64 },
+    uMirrorY1: { value: 0.78 },
+    uMirrorZ0: { value: 0.55 },
+    uMirrorZ1: { value: 0.63 },
+    uRoofY: { value: 0.86 },
+    uRoofZ0: { value: 0.2 },
+    uRoofZ1: { value: 0.62 },
+    uRoofAx: { value: 0.72 },
+    uHoodZ: { value: 0.68 },
+    uHoodY: { value: 0.5 },
+    uHoodAx: { value: 0.7 },
+    uFrontZ: { value: 0.9 },
+    uFrontY: { value: 0.52 },
+    uRearZ: { value: 0.09 },
+    uRearY: { value: 0.46 },
+    uTrunkZ: { value: 0.2 },
+    uTrunkAx: { value: 0.58 },
+    uTrunkY0: { value: 0.48 },
+    uTrunkY1: { value: 0.86 },
+    uQuarterAx: { value: 0.58 },
+    uQuarterZ0: { value: 0.08 },
+    uQuarterZ1: { value: 0.36 },
+    uQuarterY0: { value: 0.26 },
+    uQuarterY1: { value: 0.84 },
+    uZoneColor: { value: makeColorArray() },
+    uZoneMetal: { value: makeNumberArray(0.62) },
+    uZoneRough: { value: makeNumberArray(0.16) },
+    uZoneCoat: { value: makeNumberArray(1) },
+    uZoneCoatRough: { value: makeNumberArray(0.06) },
+    uZoneDesign: { value: makeNumberArray(0) },
+    uZonePrimary: { value: makeColorArray() },
+    uZoneSecondary: { value: makeColorArray() },
+    uZoneAccent: { value: makeColorArray() },
+    uZoneChameleon: { value: makeNumberArray(0) },
+  }
+}
+
+function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUniforms, cacheKey: string) {
+  material.userData.uniforms = uniforms
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+         varying vec3 vSteWorldPos;
+         varying vec3 vSteWorldNormal;`,
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+         vSteWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+         vSteWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`,
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+         varying vec3 vSteWorldPos;
+         varying vec3 vSteWorldNormal;
+         uniform vec3 uBoxMin;
+         uniform vec3 uBoxMax;
+         uniform float uCarbonRoof;
+         uniform sampler2D uCarbonMap;
+         uniform float uCeramic;
+         uniform float uHighlight;
+         uniform float uHighlightMask;
+         uniform float uForceZone;
+         uniform float uMirrorAx;
+         uniform float uMirrorY0;
+         uniform float uMirrorY1;
+         uniform float uMirrorZ0;
+         uniform float uMirrorZ1;
+         uniform float uRoofY;
+         uniform float uRoofZ0;
+         uniform float uRoofZ1;
+         uniform float uRoofAx;
+         uniform float uHoodZ;
+         uniform float uHoodY;
+         uniform float uHoodAx;
+         uniform float uFrontZ;
+         uniform float uFrontY;
+         uniform float uRearZ;
+         uniform float uRearY;
+         uniform float uTrunkZ;
+         uniform float uTrunkAx;
+         uniform float uTrunkY0;
+         uniform float uTrunkY1;
+         uniform float uQuarterAx;
+         uniform float uQuarterZ0;
+         uniform float uQuarterZ1;
+         uniform float uQuarterY0;
+         uniform float uQuarterY1;
+         uniform vec3 uZoneColor[9];
+         uniform float uZoneMetal[9];
+         uniform float uZoneRough[9];
+         uniform float uZoneCoat[9];
+         uniform float uZoneCoatRough[9];
+         uniform float uZoneDesign[9];
+         uniform vec3 uZonePrimary[9];
+         uniform vec3 uZoneSecondary[9];
+         uniform vec3 uZoneAccent[9];
+         uniform float uZoneChameleon[9];
+         ${ZONE_GLSL}
+         ${DESIGN_GLSL}
+         int steZoneId() {
+           if (uForceZone >= 0.0) return int(uForceZone + 0.5);
+           return steClassifyZone(vSteWorldPos, vSteWorldNormal);
+         }`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+         int steZ = steZoneId();
+         vec3 steCol = uZoneColor[steZ];
+         if (uZoneDesign[steZ] > 0.5) {
+           steCol = steApplyDesign(int(uZoneDesign[steZ] + 0.5), vSteWorldPos, vSteWorldNormal, uZonePrimary[steZ], uZoneSecondary[steZ], uZoneAccent[steZ]);
+         }
+         if (uZoneChameleon[steZ] > 0.5) {
+           float fres = pow(1.0 - abs(dot(normalize(vSteWorldNormal), normalize(cameraPosition - vSteWorldPos))), 1.6);
+           steCol = mix(steCol, uZoneAccent[steZ], fres);
+         }
+         diffuseColor.rgb = steCol;
+         if (uCarbonRoof > 0.5 && steZ == 2) {
+           vec3 weave = texture2D(uCarbonMap, vSteWorldPos.xz * 1.8 + vSteWorldPos.xy * 0.35).rgb;
+           diffuseColor.rgb = weave;
+         }
+         if (uHighlight > 0.5) {
+           int bit = int(pow(2.0, float(steZ)) + 0.5);
+           float selected = mod(floor(uHighlightMask / float(bit)), 2.0);
+           float rim = pow(1.0 - abs(dot(normalize(vSteWorldNormal), normalize(cameraPosition - vSteWorldPos))), 2.4);
+           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0, 0.85, 0.92), selected * rim * 0.28);
+         }`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+         int steZr = steZoneId();
+         roughnessFactor = uZoneRough[steZr];
+         if (uCarbonRoof > 0.5 && steZr == 2) roughnessFactor = 0.38;`,
+      )
+      .replace(
+        '#include <metalnessmap_fragment>',
+        `#include <metalnessmap_fragment>
+         metalnessFactor = uZoneMetal[steZoneId()];`,
+      )
+      .replace(
+        '#include <lights_physical_fragment>',
+        `#include <lights_physical_fragment>
+         int steZc = steZoneId();
+         material.clearcoat = uZoneCoat[steZc];
+         material.clearcoatRoughness = max(uZoneCoatRough[steZc], 0.045);
+         if (uCeramic > 0.5) {
+           material.clearcoat = min(1.0, material.clearcoat + 0.08);
+         }`,
+      )
+  }
+  material.customProgramCacheKey = () => cacheKey
+}
+
+export function highlightMask(zones: ZoneId[]): number {
+  return zones.reduce((mask, zone) => mask | (1 << ZONE_INDEX[zone]), 0)
 }
 
 export function createPaintMaterial(): THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } } {
-  const uniforms: PaintUniforms = {
-    uCarbonRoof: { value: 0 },
-    uFrontKit: { value: 0 },
-    uRoofMinY: { value: 1.05 },
-    uCabinMinZ: { value: -1.4 },
-    uCabinMaxZ: { value: 0.7 },
-    uFrontMinZ: { value: 1.35 },
-    uCarbonMap: { value: getCarbonTexture() },
-  }
+  const uniforms = createPaintUniforms()
   const material = new THREE.MeshPhysicalMaterial({
     color: '#c44a12',
     metalness: 0.62,
@@ -79,98 +312,110 @@ export function createPaintMaterial(): THREE.MeshPhysicalMaterial & { userData: 
     clearcoatRoughness: 0.06,
     envMapIntensity: 1.15,
   }) as THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } }
-  material.userData.uniforms = uniforms
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uCarbonRoof = uniforms.uCarbonRoof
-    shader.uniforms.uFrontKit = uniforms.uFrontKit
-    shader.uniforms.uRoofMinY = uniforms.uRoofMinY
-    shader.uniforms.uCabinMinZ = uniforms.uCabinMinZ
-    shader.uniforms.uCabinMaxZ = uniforms.uCabinMaxZ
-    shader.uniforms.uFrontMinZ = uniforms.uFrontMinZ
-    shader.uniforms.uCarbonMap = uniforms.uCarbonMap
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-         varying vec3 vSteWorldPos;`,
-      )
-      .replace(
-        '#include <worldpos_vertex>',
-        `#include <worldpos_vertex>
-         vSteWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
-      )
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-         varying vec3 vSteWorldPos;
-         uniform float uCarbonRoof;
-         uniform float uFrontKit;
-         uniform float uRoofMinY;
-         uniform float uCabinMinZ;
-         uniform float uCabinMaxZ;
-         uniform float uFrontMinZ;
-         uniform sampler2D uCarbonMap;`,
-      )
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-         float roofMask = step(uRoofMinY, vSteWorldPos.y) * step(uCabinMinZ, vSteWorldPos.z) * step(vSteWorldPos.z, uCabinMaxZ);
-         if (uCarbonRoof > 0.5 && roofMask > 0.5) {
-           vec3 weave = texture2D(uCarbonMap, vSteWorldPos.xz * 1.8 + vSteWorldPos.xy * 0.35).rgb;
-           diffuseColor.rgb = weave;
-         }
-         float frontMask = step(uFrontMinZ, vSteWorldPos.z);
-         if (uFrontKit > 0.5 && frontMask > 0.5) {
-           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.92, 0.97, 1.0), 0.18);
-         }`,
-      )
-      .replace(
-        '#include <roughnessmap_fragment>',
-        `#include <roughnessmap_fragment>
-         float roofMaskR = step(uRoofMinY, vSteWorldPos.y) * step(uCabinMinZ, vSteWorldPos.z) * step(vSteWorldPos.z, uCabinMaxZ);
-         if (uCarbonRoof > 0.5 && roofMaskR > 0.5) {
-           roughnessFactor = 0.38;
-         }
-         float frontMaskR = step(uFrontMinZ, vSteWorldPos.z);
-         if (uFrontKit > 0.5 && frontMaskR > 0.5) {
-           roughnessFactor = min(roughnessFactor, 0.08);
-         }`,
-      )
-  }
-  material.customProgramCacheKey = () => 'ste-paint-v2'
+  bindPaintShader(material, uniforms, 'ste-paint-zones-v1')
   return material
 }
 
-export function applyPaintMaterial(material: THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } }, config: ConfigState) {
-  const factory = MODELS[config.model].factory
-  const film = filmById(config.film)
-  const ceramic = config.ceramic || config.paintMode === 'ppf'
+export function applyZoneCuts(uniforms: PaintUniforms, cuts: ZoneCuts) {
+  uniforms.uMirrorAx.value = cuts.mirrorAx
+  uniforms.uMirrorY0.value = cuts.mirrorY0
+  uniforms.uMirrorY1.value = cuts.mirrorY1
+  uniforms.uMirrorZ0.value = cuts.mirrorZ0
+  uniforms.uMirrorZ1.value = cuts.mirrorZ1
+  uniforms.uRoofY.value = cuts.roofY
+  uniforms.uRoofZ0.value = cuts.roofZ0
+  uniforms.uRoofZ1.value = cuts.roofZ1
+  uniforms.uRoofAx.value = cuts.roofAx
+  uniforms.uHoodZ.value = cuts.hoodZ
+  uniforms.uHoodY.value = cuts.hoodY
+  uniforms.uHoodAx.value = cuts.hoodAx
+  uniforms.uFrontZ.value = cuts.frontZ
+  uniforms.uFrontY.value = cuts.frontY
+  uniforms.uRearZ.value = cuts.rearZ
+  uniforms.uRearY.value = cuts.rearY
+  uniforms.uTrunkZ.value = cuts.trunkZ
+  uniforms.uTrunkAx.value = cuts.trunkAx
+  uniforms.uTrunkY0.value = cuts.trunkY0
+  uniforms.uTrunkY1.value = cuts.trunkY1
+  uniforms.uQuarterAx.value = cuts.quarterAx
+  uniforms.uQuarterZ0.value = cuts.quarterZ0
+  uniforms.uQuarterZ1.value = cuts.quarterZ1
+  uniforms.uQuarterY0.value = cuts.quarterY0
+  uniforms.uQuarterY1.value = cuts.quarterY1
+}
+
+function lookFromSurface(config: ConfigState, surface: SurfaceSpec, factory: string): ZoneLook {
+  const ceramic = config.ceramic || surface.paintMode === 'ppf'
   let color = factory
   let finish: FinishId = 'gloss'
+  let chameleon = 0
+  const film = filmById(surface.film)
 
-  if (config.paintMode === 'wrap') {
+  if (surface.paintMode === 'wrap') {
     color = film.color
-    finish = config.finish
-  } else if (config.paintMode === 'ppf') {
-    if (config.ppf === 'fullSatin') {
-      color = film.color
-      finish = 'satin'
-    } else {
-      color = factory
-      finish = 'gloss'
-    }
+    finish = surface.finish
+    chameleon = film.chameleon ? 1 : 0
+  } else if (surface.paintMode === 'ppf') {
+    color = surface.ppf === 'satin' ? film.color : factory
+    finish = surface.ppf === 'satin' ? 'satin' : 'gloss'
+  } else if (surface.paintMode === 'design') {
+    color = surface.colors.primary
+    finish = surface.finish
   }
 
   const params = finishParams(finish, ceramic)
-  material.color.set(color)
-  material.metalness = params.metalness
-  material.roughness = params.roughness
-  material.clearcoat = Math.min(1, params.clearcoat + (config.paintMode === 'ppf' ? 0.12 : 0))
-  material.clearcoatRoughness = params.clearcoatRoughness
-  material.envMapIntensity = ceramic ? 1.55 : 1.12
-  material.userData.uniforms.uCarbonRoof.value = config.carbonRoof ? 1 : 0
-  material.userData.uniforms.uFrontKit.value = config.paintMode === 'ppf' && config.ppf === 'frontKit' ? 1 : 0
+  return {
+    color: new THREE.Color(color),
+    metalness: params.metalness,
+    roughness: params.roughness,
+    clearcoat: Math.min(1, params.clearcoat + (surface.paintMode === 'ppf' ? 0.12 : 0)),
+    clearcoatRoughness: params.clearcoatRoughness,
+    design: surface.paintMode === 'design' ? DESIGN_INDEX[surface.design] ?? 0 : 0,
+    primary: new THREE.Color(surface.colors.primary),
+    secondary: new THREE.Color(surface.colors.secondary),
+    accent: new THREE.Color(film.chameleon ? film.contrast : surface.colors.accent),
+    chameleon,
+  }
+}
+
+export function applyPaintMaterial(
+  material: THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } },
+  config: ConfigState,
+  box: THREE.Box3,
+) {
+  const uniforms = material.userData.uniforms
+  const factory = MODELS[config.model].factory
+  uniforms.uBoxMin.value.copy(box.min)
+  uniforms.uBoxMax.value.copy(box.max)
+  applyZoneCuts(uniforms, ZONE_CUTS[config.model])
+  uniforms.uCarbonRoof.value = config.carbonRoof ? 1 : 0
+  uniforms.uCeramic.value = config.ceramic ? 1 : 0
+  uniforms.uHighlight.value = config.coverage === 'zones' ? 1 : 0
+  uniforms.uHighlightMask.value = highlightMask(config.selectedZones)
+  uniforms.uForceZone.value = -1
+
+  for (const zone of ZONE_IDS) {
+    const index = ZONE_INDEX[zone]
+    const look = lookFromSurface(config, surfaceForZone(config, zone), factory)
+    uniforms.uZoneColor.value[index].copy(look.color)
+    uniforms.uZoneMetal.value[index] = look.metalness
+    uniforms.uZoneRough.value[index] = look.roughness
+    uniforms.uZoneCoat.value[index] = look.clearcoat
+    uniforms.uZoneCoatRough.value[index] = look.clearcoatRoughness
+    uniforms.uZoneDesign.value[index] = look.design
+    uniforms.uZonePrimary.value[index].copy(look.primary)
+    uniforms.uZoneSecondary.value[index].copy(look.secondary)
+    uniforms.uZoneAccent.value[index].copy(look.accent)
+    uniforms.uZoneChameleon.value[index] = look.chameleon
+  }
+
+  const wholeLook = lookFromSurface(config, config.coverage === 'whole' ? config.whole : config.zones.body, factory)
+  material.color.copy(wholeLook.color)
+  material.metalness = wholeLook.metalness
+  material.roughness = wholeLook.roughness
+  material.clearcoat = wholeLook.clearcoat
+  material.clearcoatRoughness = wholeLook.clearcoatRoughness
+  material.envMapIntensity = config.ceramic || config.whole.paintMode === 'ppf' ? 1.55 : 1.12
   material.needsUpdate = true
 }
 
@@ -249,24 +494,59 @@ export function createRimMaterial(original: THREE.Material): THREE.MeshPhysicalM
   const uniforms = {
     uRimTint: { value: 0 },
     uRimColor: { value: new THREE.Color('#111114') },
-    uRimMetal: { value: 0.85 },
-    uRimRough: { value: 0.22 },
+    uWheelWrap: { value: 0 },
+    uWheelColor: { value: new THREE.Color('#111114') },
+    uWheelDesign: { value: 0 },
+    uWheelPrimary: { value: new THREE.Color('#111114') },
+    uWheelSecondary: { value: new THREE.Color('#ffffff') },
+    uWheelAccent: { value: new THREE.Color('#e11d2e') },
+    uBoxMin: { value: new THREE.Vector3(-1, 0, -2) },
+    uBoxMax: { value: new THREE.Vector3(1, 1.4, 2) },
   }
   material.userData.uniforms = uniforms
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uRimTint = uniforms.uRimTint
-    shader.uniforms.uRimColor = uniforms.uRimColor
+    Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+         varying vec3 vSteWorldPos;
+         varying vec3 vSteWorldNormal;`,
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+         vSteWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+         vSteWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`,
+      )
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
+         varying vec3 vSteWorldPos;
+         varying vec3 vSteWorldNormal;
          uniform float uRimTint;
-         uniform vec3 uRimColor;`,
+         uniform vec3 uRimColor;
+         uniform float uWheelWrap;
+         uniform vec3 uWheelColor;
+         uniform float uWheelDesign;
+         uniform vec3 uWheelPrimary;
+         uniform vec3 uWheelSecondary;
+         uniform vec3 uWheelAccent;
+         uniform vec3 uBoxMin;
+         uniform vec3 uBoxMax;
+         ${DESIGN_GLSL}`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-         if (uRimTint > 0.5) {
+         if (uWheelWrap > 0.5) {
+           vec3 wheelCol = uWheelColor;
+           if (uWheelDesign > 0.5) {
+             wheelCol = steApplyDesign(int(uWheelDesign + 0.5), vSteWorldPos, vSteWorldNormal, uWheelPrimary, uWheelSecondary, uWheelAccent);
+           }
+           diffuseColor.rgb = wheelCol;
+         } else if (uRimTint > 0.5) {
            float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
            float sat = length(diffuseColor.rgb - vec3(lum));
            float rimMask = smoothstep(0.07, 0.16, lum) * (1.0 - smoothstep(0.42, 0.62, lum)) * (1.0 - smoothstep(0.18, 0.38, sat));
@@ -274,19 +554,44 @@ export function createRimMaterial(original: THREE.Material): THREE.MeshPhysicalM
          }`,
       )
   }
-  material.customProgramCacheKey = () => 'ste-rim-v1'
+  material.customProgramCacheKey = () => 'ste-rim-zones-v1'
   return material
 }
 
-export function applyRimMaterial(material: THREE.MeshPhysicalMaterial, config: ConfigState) {
+export function applyRimMaterial(material: THREE.MeshPhysicalMaterial, config: ConfigState, box: THREE.Box3) {
   const uniforms = material.userData.uniforms as {
     uRimTint: { value: number }
     uRimColor: { value: THREE.Color }
+    uWheelWrap: { value: number }
+    uWheelColor: { value: THREE.Color }
+    uWheelDesign: { value: number }
+    uWheelPrimary: { value: THREE.Color }
+    uWheelSecondary: { value: THREE.Color }
+    uWheelAccent: { value: THREE.Color }
+    uBoxMin: { value: THREE.Vector3 }
+    uBoxMax: { value: THREE.Vector3 }
   }
-  if (config.rims === 'stock') {
+  uniforms.uBoxMin.value.copy(box.min)
+  uniforms.uBoxMax.value.copy(box.max)
+  const wheels = surfaceForZone(config, 'wheels')
+  const wrapped = wheels.paintMode === 'wrap' || wheels.paintMode === 'design' || wheels.paintMode === 'ppf'
+  if (wrapped) {
+    const look = lookFromSurface(config, wheels, MODELS[config.model].factory)
+    uniforms.uWheelWrap.value = 1
+    uniforms.uRimTint.value = 0
+    uniforms.uWheelColor.value.copy(look.color)
+    uniforms.uWheelDesign.value = look.design
+    uniforms.uWheelPrimary.value.copy(look.primary)
+    uniforms.uWheelSecondary.value.copy(look.secondary)
+    uniforms.uWheelAccent.value.copy(look.accent)
+    material.metalness = look.metalness
+    material.roughness = look.roughness
+  } else if (config.rims === 'stock') {
+    uniforms.uWheelWrap.value = 0
     uniforms.uRimTint.value = 0
   } else {
     const rim = RIM_COLORS[config.rims]
+    uniforms.uWheelWrap.value = 0
     uniforms.uRimTint.value = 1
     uniforms.uRimColor.value.set(rim.color)
     material.metalness = rim.metalness

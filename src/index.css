@@ -212,7 +212,7 @@ button { cursor: pointer; }
   height: 100vh;
   overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: minmax(0, 1fr) 400px;
   background: #050505;
 }
 .viewport { position: relative; height: 100vh; min-height: 0; }
@@ -365,6 +365,47 @@ button { cursor: pointer; }
 }
 .swatch i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); flex: none; }
 .swatch.active { border-color: var(--cyan); }
+.mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mode-toggle button, .zone-grid button {
+  border: 1px solid var(--line);
+  background: #141414;
+  color: #fff;
+  padding: 10px 8px;
+}
+.mode-toggle button.active, .zone-grid button.active {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.zone-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.color-pickers {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.color-pickers label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.color-pickers input[type="color"] {
+  width: 42px;
+  height: 28px;
+  border: 1px solid var(--line);
+  background: #141414;
+  padding: 0;
+}
 .quote-list { margin: 0; display: flex; flex-direction: column; gap: 10px; }
 .quote-list div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 .quote-list dt { color: var(--muted); }
