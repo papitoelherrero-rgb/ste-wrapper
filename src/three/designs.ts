@@ -15,15 +15,46 @@ float steHash(vec3 p) {
   return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
 }
 
-float steStarLayer(vec3 p, float scale, float thresh) {
+float steNoise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float n000 = steHash(i);
+  float n100 = steHash(i + vec3(1.0, 0.0, 0.0));
+  float n010 = steHash(i + vec3(0.0, 1.0, 0.0));
+  float n110 = steHash(i + vec3(1.0, 1.0, 0.0));
+  float n001 = steHash(i + vec3(0.0, 0.0, 1.0));
+  float n101 = steHash(i + vec3(1.0, 0.0, 1.0));
+  float n011 = steHash(i + vec3(0.0, 1.0, 1.0));
+  float n111 = steHash(i + vec3(1.0, 1.0, 1.0));
+  float nx00 = mix(n000, n100, f.x);
+  float nx10 = mix(n010, n110, f.x);
+  float nx01 = mix(n001, n101, f.x);
+  float nx11 = mix(n011, n111, f.x);
+  return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
+}
+
+float steFbm(vec3 p) {
+  float v = 0.0;
+  float a = 0.52;
+  for (int i = 0; i < 5; i++) {
+    v += a * steNoise(p);
+    p = p * 2.07 + vec3(1.7, 9.2, 3.4);
+    a *= 0.5;
+  }
+  return v;
+}
+
+float steStarLayer(vec3 p, float scale, float thresh, float size) {
   vec3 g = p * scale;
   vec3 id = floor(g);
   vec3 f = fract(g) - 0.5;
   float h = steHash(id);
-  float star = smoothstep(thresh, thresh + 0.03, h);
+  float star = smoothstep(thresh, thresh + 0.018, h);
   float d = length(f);
-  float core = smoothstep(0.32, 0.04, d);
-  return star * core;
+  float core = smoothstep(size, size * 0.12, d);
+  float glow = smoothstep(size * 1.85, size * 0.35, d) * 0.35;
+  return star * (core + glow);
 }
 
 vec3 steApplyDesign(int designId, vec3 worldPos, vec3 worldNrm, vec3 primary, vec3 secondary, vec3 accent) {
@@ -75,13 +106,15 @@ vec3 steApplyDesign(int designId, vec3 worldPos, vec3 worldNrm, vec3 primary, ve
 
   if (designId == 5) {
     vec3 col = primary;
-    float nebula = steHash(floor(worldPos * 2.6));
-    col = mix(col, accent, 0.08 + nebula * 0.22);
+    float nebula = steFbm(worldPos * 1.35);
+    float haze = steFbm(worldPos * 3.4 + 8.1);
+    col = mix(col, accent, 0.06 + nebula * 0.28);
+    col = mix(col, primary * 0.55 + accent * 0.45, haze * 0.16);
     float stars = 0.0;
-    stars += steStarLayer(worldPos, 14.0, 0.93);
-    stars += steStarLayer(worldPos + 2.7, 26.0, 0.95);
-    stars += steStarLayer(worldPos - 1.3, 48.0, 0.965);
-    col = mix(col, secondary, clamp(stars * 1.8, 0.0, 1.0));
+    stars += steStarLayer(worldPos, 13.0, 0.925, 0.22);
+    stars += steStarLayer(worldPos + 2.7, 27.0, 0.948, 0.16);
+    stars += steStarLayer(worldPos - 1.3, 51.0, 0.962, 0.11);
+    col = mix(col, secondary, clamp(stars * 1.95, 0.0, 1.0));
     return col;
   }
 

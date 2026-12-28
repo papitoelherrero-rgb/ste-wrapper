@@ -37,10 +37,13 @@ export interface ZoneCuts {
   hoodZ: number
   hoodY: number
   hoodAx: number
+  hoodNy: number
+  hoodLeadZ: number
   frontZ: number
   frontY: number
   rearZ: number
   rearY: number
+  rearSlope: number
   trunkZ: number
   trunkAx: number
   trunkY0: number
@@ -66,18 +69,21 @@ export const ZONE_CUTS: Record<ModelId, ZoneCuts> = {
     hoodZ: 0.68,
     hoodY: 0.5,
     hoodAx: 0.7,
+    hoodNy: 0.28,
+    hoodLeadZ: 0.86,
     frontZ: 0.9,
     frontY: 0.52,
-    rearZ: 0.09,
-    rearY: 0.46,
+    rearZ: 0.078,
+    rearY: 0.5,
+    rearSlope: 0.2,
     trunkZ: 0.18,
     trunkAx: 0.62,
     trunkY0: 0.46,
     trunkY1: 0.84,
     quarterAx: 0.58,
-    quarterZ0: 0.08,
-    quarterZ1: 0.405,
-    quarterY0: 0.26,
+    quarterZ0: 0.07,
+    quarterZ1: 0.368,
+    quarterY0: 0.2,
     quarterY1: 0.8,
   },
   c63: {
@@ -93,37 +99,43 @@ export const ZONE_CUTS: Record<ModelId, ZoneCuts> = {
     hoodZ: 0.68,
     hoodY: 0.48,
     hoodAx: 0.78,
+    hoodNy: 0.26,
+    hoodLeadZ: 0.88,
     frontZ: 0.9,
     frontY: 0.5,
-    rearZ: 0.09,
-    rearY: 0.44,
+    rearZ: 0.074,
+    rearY: 0.48,
+    rearSlope: 0.14,
     trunkZ: 0.16,
     trunkAx: 0.6,
     trunkY0: 0.44,
     trunkY1: 0.84,
     quarterAx: 0.56,
-    quarterZ0: 0.08,
-    quarterZ1: 0.41,
-    quarterY0: 0.24,
+    quarterZ0: 0.068,
+    quarterZ1: 0.382,
+    quarterY0: 0.22,
     quarterY1: 0.8,
   },
   urus: {
-    mirrorAx: 0.93,
-    mirrorY0: 0.58,
-    mirrorY1: 0.82,
-    mirrorZ0: 0.575,
-    mirrorZ1: 0.655,
+    mirrorAx: 0.836,
+    mirrorY0: 0.692,
+    mirrorY1: 0.820,
+    mirrorZ0: 0.590,
+    mirrorZ1: 0.650,
     roofY: 0.88,
     roofZ0: 0.12,
     roofZ1: 0.62,
     roofAx: 0.74,
-    hoodZ: 0.72,
-    hoodY: 0.5,
-    hoodAx: 0.62,
+    hoodZ: 0.698,
+    hoodY: 0.448,
+    hoodAx: 0.832,
+    hoodNy: 0.16,
+    hoodLeadZ: 0.845,
     frontZ: 0.9,
     frontY: 0.5,
     rearZ: 0.1,
     rearY: 0.4,
+    rearSlope: 0.08,
     trunkZ: 0.145,
     trunkAx: 0.78,
     trunkY0: 0.34,
@@ -151,19 +163,23 @@ int steClassifyZone(vec3 worldPos, vec3 worldNrm) {
   if (ny > uRoofY && nz > uRoofZ0 && nz < uRoofZ1 && ax < uRoofAx && N.y > 0.28) {
     return 2;
   }
-  if (nz > uHoodZ && ny > uHoodY && ax < uHoodAx && N.y > 0.32) {
+  float hoodLead = smoothstep(uHoodLeadZ, uHoodLeadZ + 0.055, nz);
+  float hoodMinY = mix(uHoodY, uHoodY - 0.035, hoodLead);
+  float hoodMinNy = mix(uHoodNy, 0.04, hoodLead);
+  if (nz > uHoodZ && ny > hoodMinY && ax < uHoodAx && (N.y > hoodMinNy || (hoodLead > 0.45 && N.z > 0.0 && N.y > -0.08))) {
     return 0;
   }
   if (nz > uFrontZ && ny < uFrontY) {
     return 5;
   }
-  if (nz < uRearZ && ny < uRearY) {
+  float rearCut = uRearZ + max(0.0, uRearY - ny) * uRearSlope;
+  if (nz < rearCut && ny < uRearY) {
     return 6;
   }
   if (nz < uTrunkZ && ax < uTrunkAx && ny > uTrunkY0 && ny < uTrunkY1 && (N.z < -0.18 || ax < 0.42)) {
     return 4;
   }
-  if (ax > uQuarterAx && nz > uQuarterZ0 && nz < uQuarterZ1 && ny > uQuarterY0 && ny < uQuarterY1 && abs(N.x) > 0.32 && N.z > -0.48) {
+  if (ax > uQuarterAx && nz > max(uQuarterZ0, rearCut) && nz < uQuarterZ1 && ny > uQuarterY0 && ny < uQuarterY1 && abs(N.x) > 0.28 && N.z > -0.55) {
     return 3;
   }
   return 1;

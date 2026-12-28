@@ -82,6 +82,7 @@ export interface PaintUniforms {
   uHighlight: { value: number }
   uHighlightMask: { value: number }
   uForceZone: { value: number }
+  uMirrorTrim: { value: number }
   uMirrorAx: { value: number }
   uMirrorY0: { value: number }
   uMirrorY1: { value: number }
@@ -94,10 +95,13 @@ export interface PaintUniforms {
   uHoodZ: { value: number }
   uHoodY: { value: number }
   uHoodAx: { value: number }
+  uHoodNy: { value: number }
+  uHoodLeadZ: { value: number }
   uFrontZ: { value: number }
   uFrontY: { value: number }
   uRearZ: { value: number }
   uRearY: { value: number }
+  uRearSlope: { value: number }
   uTrunkZ: { value: number }
   uTrunkAx: { value: number }
   uTrunkY0: { value: number }
@@ -137,6 +141,7 @@ export function createPaintUniforms(): PaintUniforms {
     uHighlight: { value: 0 },
     uHighlightMask: { value: 0 },
     uForceZone: { value: -1 },
+    uMirrorTrim: { value: 0 },
     uMirrorAx: { value: 0.88 },
     uMirrorY0: { value: 0.64 },
     uMirrorY1: { value: 0.78 },
@@ -149,10 +154,13 @@ export function createPaintUniforms(): PaintUniforms {
     uHoodZ: { value: 0.68 },
     uHoodY: { value: 0.5 },
     uHoodAx: { value: 0.7 },
+    uHoodNy: { value: 0.28 },
+    uHoodLeadZ: { value: 0.86 },
     uFrontZ: { value: 0.9 },
     uFrontY: { value: 0.52 },
     uRearZ: { value: 0.09 },
     uRearY: { value: 0.46 },
+    uRearSlope: { value: 0.12 },
     uTrunkZ: { value: 0.2 },
     uTrunkAx: { value: 0.58 },
     uTrunkY0: { value: 0.48 },
@@ -206,6 +214,7 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
          uniform float uHighlight;
          uniform float uHighlightMask;
          uniform float uForceZone;
+         uniform float uMirrorTrim;
          uniform float uMirrorAx;
          uniform float uMirrorY0;
          uniform float uMirrorY1;
@@ -218,10 +227,13 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
          uniform float uHoodZ;
          uniform float uHoodY;
          uniform float uHoodAx;
+         uniform float uHoodNy;
+         uniform float uHoodLeadZ;
          uniform float uFrontZ;
          uniform float uFrontY;
          uniform float uRearZ;
          uniform float uRearY;
+         uniform float uRearSlope;
          uniform float uTrunkZ;
          uniform float uTrunkAx;
          uniform float uTrunkY0;
@@ -261,6 +273,9 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
            steCol = mix(steCol, uZoneAccent[steZ], fres);
          }
          diffuseColor.rgb = steCol;
+         if (uMirrorTrim > 0.5 && steZ != 7) {
+           diffuseColor.rgb = uMirrorTrim > 1.5 ? vec3(0.035) : vec3(0.78, 0.80, 0.83);
+         }
          if (uCarbonRoof > 0.5 && steZ == 2) {
            vec3 weave = texture2D(uCarbonMap, vSteWorldPos.xz * 1.8 + vSteWorldPos.xy * 0.35).rgb;
            diffuseColor.rgb = weave;
@@ -277,12 +292,14 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
         `#include <roughnessmap_fragment>
          int steZr = steZoneId();
          roughnessFactor = uZoneRough[steZr];
-         if (uCarbonRoof > 0.5 && steZr == 2) roughnessFactor = 0.38;`,
+         if (uCarbonRoof > 0.5 && steZr == 2) roughnessFactor = 0.38;
+         if (uMirrorTrim > 0.5 && steZr != 7) roughnessFactor = uMirrorTrim > 1.5 ? 0.28 : 0.18;`,
       )
       .replace(
         '#include <metalnessmap_fragment>',
         `#include <metalnessmap_fragment>
-         metalnessFactor = uZoneMetal[steZoneId()];`,
+         metalnessFactor = uZoneMetal[steZoneId()];
+         if (uMirrorTrim > 0.5 && steZoneId() != 7) metalnessFactor = uMirrorTrim > 1.5 ? 0.72 : 0.96;`,
       )
       .replace(
         '#include <lights_physical_fragment>',
@@ -296,6 +313,13 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
       )
   }
   material.customProgramCacheKey = () => cacheKey
+}
+
+export function createForcedPaintMaterial(zone: number): THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } } {
+  const material = createPaintMaterial()
+  material.userData.uniforms.uForceZone.value = zone
+  material.customProgramCacheKey = () => `ste-paint-zones-v3-force-${zone}`
+  return material
 }
 
 export function highlightMask(zones: ZoneId[]): number {
@@ -312,7 +336,100 @@ export function createPaintMaterial(): THREE.MeshPhysicalMaterial & { userData: 
     clearcoatRoughness: 0.06,
     envMapIntensity: 1.15,
   }) as THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } }
-  bindPaintShader(material, uniforms, 'ste-paint-zones-v1')
+  bindPaintShader(material, uniforms, 'ste-paint-zones-v3')
+  return material
+}
+
+export function createMirrorTrimMaterial(
+  original: THREE.Material,
+  uniforms: PaintUniforms,
+): THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } } {
+  const material = createTrimMaterial(original) as THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } }
+  material.userData.uniforms = uniforms
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+         varying vec3 vSteWorldPos;
+         varying vec3 vSteWorldNormal;`,
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+         vSteWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+         vSteWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`,
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+         varying vec3 vSteWorldPos;
+         varying vec3 vSteWorldNormal;
+         uniform vec3 uBoxMin;
+         uniform vec3 uBoxMax;
+         uniform float uMirrorAx;
+         uniform float uMirrorY0;
+         uniform float uMirrorY1;
+         uniform float uMirrorZ0;
+         uniform float uMirrorZ1;
+         uniform float uRoofY;
+         uniform float uRoofZ0;
+         uniform float uRoofZ1;
+         uniform float uRoofAx;
+         uniform float uHoodZ;
+         uniform float uHoodY;
+         uniform float uHoodAx;
+         uniform float uHoodNy;
+         uniform float uHoodLeadZ;
+         uniform float uFrontZ;
+         uniform float uFrontY;
+         uniform float uRearZ;
+         uniform float uRearY;
+         uniform float uRearSlope;
+         uniform float uTrunkZ;
+         uniform float uTrunkAx;
+         uniform float uTrunkY0;
+         uniform float uTrunkY1;
+         uniform float uQuarterAx;
+         uniform float uQuarterZ0;
+         uniform float uQuarterZ1;
+         uniform float uQuarterY0;
+         uniform float uQuarterY1;
+         uniform vec3 uZoneColor[9];
+         uniform float uZoneMetal[9];
+         uniform float uZoneRough[9];
+         uniform float uZoneDesign[9];
+         uniform vec3 uZonePrimary[9];
+         uniform vec3 uZoneSecondary[9];
+         uniform vec3 uZoneAccent[9];
+         ${ZONE_GLSL}
+         ${DESIGN_GLSL}`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+         if (steClassifyZone(vSteWorldPos, vSteWorldNormal) == 7) {
+           vec3 steCol = uZoneColor[7];
+           if (uZoneDesign[7] > 0.5) {
+             steCol = steApplyDesign(int(uZoneDesign[7] + 0.5), vSteWorldPos, vSteWorldNormal, uZonePrimary[7], uZoneSecondary[7], uZoneAccent[7]);
+           }
+           diffuseColor.rgb = steCol;
+         }`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+         if (steClassifyZone(vSteWorldPos, vSteWorldNormal) == 7) roughnessFactor = uZoneRough[7];`,
+      )
+      .replace(
+        '#include <metalnessmap_fragment>',
+        `#include <metalnessmap_fragment>
+         if (steClassifyZone(vSteWorldPos, vSteWorldNormal) == 7) metalnessFactor = uZoneMetal[7];`,
+      )
+  }
+  material.customProgramCacheKey = () => 'ste-mirror-trim-v1'
   return material
 }
 
@@ -329,10 +446,13 @@ export function applyZoneCuts(uniforms: PaintUniforms, cuts: ZoneCuts) {
   uniforms.uHoodZ.value = cuts.hoodZ
   uniforms.uHoodY.value = cuts.hoodY
   uniforms.uHoodAx.value = cuts.hoodAx
+  uniforms.uHoodNy.value = cuts.hoodNy
+  uniforms.uHoodLeadZ.value = cuts.hoodLeadZ
   uniforms.uFrontZ.value = cuts.frontZ
   uniforms.uFrontY.value = cuts.frontY
   uniforms.uRearZ.value = cuts.rearZ
   uniforms.uRearY.value = cuts.rearY
+  uniforms.uRearSlope.value = cuts.rearSlope
   uniforms.uTrunkZ.value = cuts.trunkZ
   uniforms.uTrunkAx.value = cuts.trunkAx
   uniforms.uTrunkY0.value = cuts.trunkY0

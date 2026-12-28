@@ -12,10 +12,13 @@ import {
   applyRimMaterial,
   applyTrimMaterial,
   createCaliperMaterial,
+  createForcedPaintMaterial,
   createGlassMaterial,
+  createMirrorTrimMaterial,
   createPaintMaterial,
   createRimMaterial,
   createTrimMaterial,
+  type PaintUniforms,
 } from './materials'
 
 interface PreparedPart {
@@ -83,6 +86,13 @@ function mergeRoleMeshes(root: THREE.Object3D, role: PartRole, material: THREE.M
   }
 }
 
+function forcedPaintZone(meshName: string): number | null {
+  const name = meshName.toLowerCase()
+  if (name.includes('anc_door')) return 1
+  if (name.includes('sm_hood')) return 0
+  return null
+}
+
 function normalizeCar(root: THREE.Object3D, targetLength: number) {
   root.updateMatrixWorld(true)
   const box = new THREE.Box3().setFromObject(root)
@@ -109,6 +119,8 @@ export function CarModel({ config }: { config: ConfigState }) {
     const root = cloneScene(gltf.scene)
     const paint = createPaintMaterial()
     const glass = createGlassMaterial()
+    const forcedPaint = new Map<number, THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } }>()
+    let mirrorTrim = null as (THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } }) | null
     let rim: THREE.Material | null = null
     let caliper: THREE.Material | null = null
     const trimCache = new Map<string, THREE.Material>()
@@ -122,12 +134,27 @@ export function CarModel({ config }: { config: ConfigState }) {
       const original = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
       const role = classifyPart(mesh.name, original?.name ?? '', mesh)
       mesh.userData.role = role
-      if (role === 'paint') mesh.material = paint
+      if (role === 'paint') {
+        const forced = forcedPaintZone(`${mesh.name} ${original?.name ?? ''}`)
+        if (forced == null) {
+          mesh.material = paint
+        } else {
+          if (!forcedPaint.has(forced)) forcedPaint.set(forced, createForcedPaintMaterial(forced))
+          mesh.material = forcedPaint.get(forced)!
+          mesh.userData.forceZone = forced
+        }
+      }
       else if (role === 'glass') mesh.material = glass
       else if (role === 'trim') {
-        const key = original.name || mesh.uuid
-        if (!trimCache.has(key)) trimCache.set(key, createTrimMaterial(original))
-        mesh.material = trimCache.get(key)!
+        if (`${mesh.name} ${original?.name ?? ''}`.toLowerCase().includes('kit1_coloured')) {
+          if (!mirrorTrim) mirrorTrim = createMirrorTrimMaterial(original, paint.userData.uniforms)
+          mesh.material = mirrorTrim
+          mesh.userData.role = 'paint'
+        } else {
+          const key = original.name || mesh.uuid
+          if (!trimCache.has(key)) trimCache.set(key, createTrimMaterial(original))
+          mesh.material = trimCache.get(key)!
+        }
       } else if (role === 'rim') {
         if (!rim) rim = createRimMaterial(original)
         mesh.material = rim
@@ -157,14 +184,21 @@ export function CarModel({ config }: { config: ConfigState }) {
     })
 
     const box = normalizeCar(root, MODELS[config.model].length)
-    return { root, parts, box, paint, glass, rim, caliper, trimCache }
+    return { root, parts, box, paint, glass, rim, caliper, trimCache, forcedPaint, mirrorTrim }
   }, [gltf.scene, config.model])
 
   useLayoutEffect(() => {
     applyPaintMaterial(prepared.paint, config, prepared.box)
+    for (const [zone, material] of prepared.forcedPaint) {
+      applyPaintMaterial(material, config, prepared.box)
+      material.userData.uniforms.uForceZone.value = zone
+    }
     applyGlassMaterial(prepared.glass, config)
     for (const material of prepared.trimCache.values()) {
       applyTrimMaterial(material as THREE.MeshPhysicalMaterial, config.dechrome)
+    }
+    if (prepared.mirrorTrim) {
+      applyTrimMaterial(prepared.mirrorTrim, config.dechrome)
     }
     if (prepared.rim) applyRimMaterial(prepared.rim as THREE.MeshPhysicalMaterial, config, prepared.box)
     if (prepared.caliper) applyCaliperMaterial(prepared.caliper as THREE.MeshPhysicalMaterial, config)
