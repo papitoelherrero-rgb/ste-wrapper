@@ -58,7 +58,11 @@ export default function App() {
       await preloadModel(MODEL_URLS[model])
       if (cancelled) return
       setProgress(68)
-      await document.fonts?.ready
+      await Promise.all([
+        document.fonts?.load('800 64px Montserrat', '95STE'),
+        document.fonts?.load('800 64px "Noto Sans JP"', 'ドリフト'),
+        document.fonts?.ready,
+      ])
       if (cancelled) return
       setProgress(78)
 
@@ -111,11 +115,13 @@ export default function App() {
   }, [showStudio, screen, lang, config, panelOpen, model])
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${screen === 'config' ? 'is-config' : ''}`}>
       <Header
         lang={lang}
         onToggleLang={() => setLang((value) => (value === 'it' ? 'en' : 'it'))}
         onHome={() => setScreen('select')}
+        changeLabel={screen === 'config' ? (lang === 'it' ? 'Cambia modello' : 'Change model') : undefined}
+        onChangeModel={screen === 'config' ? () => setScreen('select') : undefined}
       />
       {screen === 'select' && <ModelSelect lang={lang} onPick={startLoad} />}
       {studio}

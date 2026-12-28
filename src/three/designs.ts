@@ -1,12 +1,52 @@
 export const DESIGN_INDEX: Record<string, number> = {
   none: 0,
-  rallyRetro: 1,
-  scorpion: 2,
-  mintSide: 3,
-  splitHalf: 4,
-  starlight: 5,
-  geoCamo: 6,
+  amgF1: 1,
+  pandemGeo: 2,
+  tiffanyDrift: 3,
+  saetta95: 4,
+  splitHalf: 5,
+  starlight: 6,
 }
+
+export const LIVERY_UNIFORMS = /* glsl */ `
+uniform sampler2DArray uLiverySide;
+uniform sampler2DArray uLiveryTop;
+uniform sampler2DArray uLiveryEnds;
+`
+
+export const LIVERY_GLSL = /* glsl */ `
+vec3 steToLinear(vec3 c) {
+  return mix(
+    pow(c * 0.9478672986 + vec3(0.0521327014), vec3(2.4)),
+    c * 0.0773993808,
+    vec3(lessThanEqual(c, vec3(0.04045)))
+  );
+}
+
+vec4 steLiveryTex(sampler2DArray tex, vec2 uv, float slot) {
+  return texture(tex, vec3(clamp(uv, vec2(0.001), vec2(0.999)), slot));
+}
+
+vec4 steLiverySample(float slot, vec3 worldPos, vec3 worldNrm) {
+  vec3 span = max(uBoxMax - uBoxMin, vec3(0.0001));
+  vec3 n = clamp((worldPos - uBoxMin) / span, 0.0, 1.0);
+  vec3 N = normalize(worldNrm);
+  float sideU = N.x >= 0.0 ? (1.0 - n.z) : n.z;
+  vec4 side = steLiveryTex(uLiverySide, vec2(sideU, n.y), slot);
+  vec4 top = steLiveryTex(uLiveryTop, vec2(n.x, n.z), slot);
+  float frontFace = step(0.0, N.z);
+  float endU = mix(1.0 - n.x, n.x, frontFace);
+  float endV = mix(n.y * 0.5, 0.5 + n.y * 0.5, frontFace);
+  vec4 ends = steLiveryTex(uLiveryEnds, vec2(endU, endV), slot);
+  vec3 w = abs(N);
+  float flank = smoothstep(0.22, 0.58, abs(N.x));
+  w.x = pow(max(w.x, 0.0001), 3.4) * mix(1.0, 2.6, flank);
+  w.y = pow(max(w.y, 0.0001), 5.2) * step(0.02, N.y);
+  w.z = pow(max(w.z, 0.0001), 4.0);
+  float sumw = max(w.x + w.y + w.z, 0.0001);
+  return (side * w.x + top * w.y + ends * w.z) / sumw;
+}
+`
 
 export const DESIGN_GLSL = /* glsl */ `
 float steHash(vec3 p) {
@@ -58,53 +98,11 @@ float steStarLayer(vec3 p, float scale, float thresh, float size) {
 }
 
 vec3 steApplyDesign(int designId, vec3 worldPos, vec3 worldNrm, vec3 primary, vec3 secondary, vec3 accent) {
-  vec3 span = max(uBoxMax - uBoxMin, vec3(0.0001));
-  vec3 n = (worldPos - uBoxMin) / span;
-  float ax = abs(worldPos.x) / max(uBoxMax.x, 0.0001);
-  vec3 N = normalize(worldNrm);
-  float side = smoothstep(0.35, 0.72, abs(N.x));
-  float top = smoothstep(0.35, 0.75, N.y);
-
-  if (designId == 1) {
-    vec3 col = primary;
-    float lower = step(0.16, n.y) * step(n.y, 0.30) * side;
-    float mid = step(0.30, n.y) * step(n.y, 0.40) * side;
-    float sweep = side * step(0.40, n.y) * step(n.y, 0.52) * step(0.18, n.z) * step(n.z, 0.72);
-    col = mix(col, accent, lower);
-    col = mix(col, secondary, max(mid, sweep));
-    float hoodStripe = top * step(abs(worldPos.x), 0.085);
-    float roofStripe = top * step(abs(worldPos.x), 0.07) * step(0.22, n.z) * step(n.z, 0.62);
-    col = mix(col, secondary, max(hoodStripe, roofStripe));
-    return col;
-  }
-
-  if (designId == 2) {
-    float diag = n.z * 0.72 + n.y * 0.55 + worldPos.x * 0.08;
-    vec3 col = primary;
-    col = mix(col, secondary, step(0.62, diag));
-    col = mix(col, accent, step(0.86, diag));
-    float roofBand = top * step(0.55, n.z);
-    col = mix(col, primary, roofBand * 0.0);
-    return col;
-  }
-
-  if (designId == 3) {
-    vec3 col = primary;
-    float razor = side * step(0.28, n.y) * step(n.y, 0.58);
-    float cut = step(0.22, n.z) * step(n.z, 0.78);
-    float angle = step(n.y, 0.30 + (n.z - 0.22) * 0.42);
-    float graphic = razor * cut * angle * step(0.62, ax);
-    float slash = side * step(abs(n.y - (0.62 - n.z * 0.28)), 0.018);
-    col = mix(col, secondary, max(graphic, slash));
-    col = mix(col, accent, slash * 0.35);
-    return col;
-  }
-
-  if (designId == 4) {
+  if (designId == 5) {
     return worldPos.x < 0.0 ? primary : secondary;
   }
 
-  if (designId == 5) {
+  if (designId == 6) {
     vec3 col = primary;
     float nebula = steFbm(worldPos * 1.35);
     float haze = steFbm(worldPos * 3.4 + 8.1);
@@ -115,21 +113,6 @@ vec3 steApplyDesign(int designId, vec3 worldPos, vec3 worldNrm, vec3 primary, ve
     stars += steStarLayer(worldPos + 2.7, 27.0, 0.948, 0.16);
     stars += steStarLayer(worldPos - 1.3, 51.0, 0.962, 0.11);
     col = mix(col, secondary, clamp(stars * 1.95, 0.0, 1.0));
-    return col;
-  }
-
-  if (designId == 6) {
-    vec3 p = vec3(
-      worldPos.x * 3.4 + worldPos.z * 1.1,
-      worldPos.y * 3.8 - worldPos.x * 0.7,
-      worldPos.z * 3.1 + worldPos.y * 0.9
-    );
-    vec3 cell = floor(p);
-    float h = steHash(cell);
-    float h2 = steHash(cell + 4.2);
-    vec3 col = primary;
-    col = mix(col, secondary, step(0.36, h));
-    col = mix(col, accent, step(0.72, h2));
     return col;
   }
 

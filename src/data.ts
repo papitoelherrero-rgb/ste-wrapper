@@ -54,15 +54,24 @@ export const FILM_GROUPS: { id: FilmSwatch['group']; films: FilmId[] }[] = [
 
 export const FINISHES: FinishId[] = ['gloss', 'satin', 'matte', 'metallic', 'chrome']
 
-export const DESIGNS: DesignId[] = ['rallyRetro', 'scorpion', 'mintSide', 'splitHalf', 'starlight', 'geoCamo']
+export const DESIGNS: DesignId[] = ['amgF1', 'pandemGeo', 'tiffanyDrift', 'saetta95', 'splitHalf', 'starlight']
 
 export const DESIGN_DEFAULTS: Record<Exclude<DesignId, 'none'>, DesignColors> = {
-  rallyRetro: { primary: '#f0c419', secondary: '#1b2a6b', accent: '#6b2d8b' },
-  scorpion: { primary: '#c8102e', secondary: '#f0c419', accent: '#111114' },
-  mintSide: { primary: '#2a2d31', secondary: '#3dffc8', accent: '#111114' },
+  amgF1: { primary: '#4A4E54', secondary: '#72E3C9', accent: '#0B0D10' },
+  pandemGeo: { primary: '#F4F6F9', secondary: '#1A56C6', accent: '#121A44' },
+  tiffanyDrift: { primary: '#969DA8', secondary: '#7BE8CE', accent: '#E8EEF5' },
+  saetta95: { primary: '#C41612', secondary: '#FFD026', accent: '#F57B1E' },
   splitHalf: { primary: '#111114', secondary: '#c8102e', accent: '#e7eef2' },
   starlight: { primary: '#070914', secondary: '#dce7ff', accent: '#7a5cff' },
-  geoCamo: { primary: '#1c2118', secondary: '#3d4634', accent: '#8a9078' },
+}
+
+export const DESIGN_FINISH: Record<Exclude<DesignId, 'none'>, FinishId> = {
+  amgF1: 'satin',
+  pandemGeo: 'gloss',
+  tiffanyDrift: 'metallic',
+  saetta95: 'gloss',
+  splitHalf: 'gloss',
+  starlight: 'gloss',
 }
 
 export const TINTS: TintId[] = ['clear', 'light', 'medium', 'privacy']
@@ -115,7 +124,7 @@ export function defaultSurface(model: ModelId): SurfaceSpec {
     finish: 'gloss',
     ppf: 'gloss',
     design: 'none',
-    colors: { ...DESIGN_DEFAULTS.rallyRetro },
+    colors: { ...DESIGN_DEFAULTS.splitHalf },
   }
 }
 
@@ -210,7 +219,7 @@ export const PRESETS: { id: string; apply: (model: ModelId) => ConfigState }[] =
           finish: 'satin',
           ppf: 'gloss',
           design: 'none',
-          colors: { ...DESIGN_DEFAULTS.rallyRetro },
+          colors: { ...DESIGN_DEFAULTS.splitHalf },
         },
         carbonRoof: true,
         tint: 'privacy',
@@ -230,7 +239,7 @@ export const PRESETS: { id: string; apply: (model: ModelId) => ConfigState }[] =
           finish: 'chrome',
           ppf: 'gloss',
           design: 'none',
-          colors: { ...DESIGN_DEFAULTS.scorpion },
+          colors: { ...DESIGN_DEFAULTS.saetta95 },
         },
         tint: 'medium',
         dechrome: true,
@@ -250,7 +259,7 @@ export const PRESETS: { id: string; apply: (model: ModelId) => ConfigState }[] =
           finish: 'satin',
           ppf: 'satin',
           design: 'none',
-          colors: { ...DESIGN_DEFAULTS.geoCamo },
+          colors: { ...DESIGN_DEFAULTS.starlight },
         },
         ppfPackage: 'fullSatin',
         tint: 'privacy',
@@ -271,7 +280,7 @@ export const PRESETS: { id: string; apply: (model: ModelId) => ConfigState }[] =
           finish: 'gloss',
           ppf: 'gloss',
           design: 'none',
-          colors: { ...DESIGN_DEFAULTS.mintSide },
+          colors: { ...DESIGN_DEFAULTS.amgF1 },
         },
         tint: 'medium',
         dechrome: true,
@@ -281,17 +290,17 @@ export const PRESETS: { id: string; apply: (model: ModelId) => ConfigState }[] =
       }),
   },
   {
-    id: 'rallyRetro',
+    id: 'saetta',
     apply: (model) =>
       applyPresetLook(model, {
         coverage: 'whole',
         whole: {
           paintMode: 'design',
-          film: 'satinBlack',
-          finish: 'gloss',
+          film: 'rossoCorsa',
+          finish: 'metallic',
           ppf: 'gloss',
-          design: 'rallyRetro',
-          colors: { ...DESIGN_DEFAULTS.rallyRetro },
+          design: 'saetta95',
+          colors: { ...DESIGN_DEFAULTS.saetta95 },
         },
         tint: 'medium',
         dechrome: true,

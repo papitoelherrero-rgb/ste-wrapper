@@ -42,12 +42,12 @@ export type FilmGroup = 'signature' | 'reds' | 'exotic'
 
 export type DesignId =
   | 'none'
-  | 'rallyRetro'
-  | 'scorpion'
-  | 'mintSide'
+  | 'amgF1'
+  | 'pandemGeo'
+  | 'tiffanyDrift'
+  | 'saetta95'
   | 'splitHalf'
   | 'starlight'
-  | 'geoCamo'
 
 export type ZoneId =
   | 'hood'

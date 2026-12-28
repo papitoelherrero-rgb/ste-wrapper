@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   CALIPERS,
   DESIGN_DEFAULTS,
+  DESIGN_FINISH,
   DESIGNS,
   FILM_GROUPS,
   FILMS,
@@ -14,9 +15,22 @@ import {
 } from '../data'
 import { t } from '../i18n'
 import { quoteRows, whatsappUrl } from '../quote'
+import { paintDesignThumb } from '../three/liveryArt'
 import { ZONE_IDS } from '../three/zones'
-import type { ConfigState, DesignId, Lang, ServiceInfoId, SurfaceSpec, ZoneId } from '../types'
+import type { ConfigState, DesignColors, DesignId, Lang, ServiceInfoId, SurfaceSpec, ZoneId } from '../types'
 import { InfoModal } from './InfoModal'
+
+function DesignThumb({ design, colors }: { design: Exclude<DesignId, 'none'>; colors: DesignColors }) {
+  const [src, setSrc] = useState('')
+  useEffect(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 420
+    canvas.height = 220
+    paintDesignThumb(canvas, design, colors)
+    setSrc(canvas.toDataURL('image/png'))
+  }, [design, colors])
+  return src ? <img src={src} alt="" /> : <span className="design-thumb-fallback" />
+}
 
 function ServiceHead({
   title,
@@ -76,9 +90,16 @@ export function SidePanel({
 
   return (
     <aside className={`side-panel ${open ? 'open' : ''}`}>
-      <button type="button" className="drawer-handle" onClick={() => onOpen(!open)}>
-        {open ? copy.closePanel : copy.openPanel}
-      </button>
+      <div className="drawer-head">
+        <button type="button" className="drawer-grip" aria-label={copy.closePanel} onClick={() => onOpen(false)} />
+        <div className="drawer-title-row">
+          <span className="drawer-title">{copy.customize}</span>
+          <button type="button" className="drawer-close" onClick={() => onOpen(false)}>
+            <span aria-hidden="true">✕</span>
+            {copy.closePanel}
+          </button>
+        </div>
+      </div>
       <div className="panel-body">
         <section className="stack">
           <ServiceHead title={copy.presetsTitle} infoId="presets" onInfo={setInfo} infoLabel={copy.infoLabel} />
@@ -170,24 +191,30 @@ export function SidePanel({
 
         <section className="stack">
           <ServiceHead title={copy.designsTitle} infoId="designs" onInfo={setInfo} infoLabel={copy.infoLabel} />
-          <div className="chip-row">
-            {DESIGNS.map((design) => (
-              <button
-                key={design}
-                type="button"
-                className={surface.paintMode === 'design' && surface.design === design ? 'active' : ''}
-                onClick={() =>
-                  patchSurface({
-                    paintMode: 'design',
-                    design,
-                    colors: { ...DESIGN_DEFAULTS[design as Exclude<DesignId, 'none'>] },
-                    finish: design === 'mintSide' || design === 'geoCamo' ? 'satin' : 'gloss',
-                  })
-                }
-              >
-                {copy.designs[design]}
-              </button>
-            ))}
+          <div className="design-grid">
+            {DESIGNS.map((design) => {
+              const id = design as Exclude<DesignId, 'none'>
+              const colors = DESIGN_DEFAULTS[id]
+              return (
+                <button
+                  key={design}
+                  type="button"
+                  className={`design-card ${surface.paintMode === 'design' && surface.design === design ? 'active' : ''}`}
+                  onClick={() =>
+                    patchSurface({
+                      paintMode: 'design',
+                      design,
+                      colors: { ...colors },
+                      finish: DESIGN_FINISH[id],
+                    })
+                  }
+                >
+                  <DesignThumb design={id} colors={colors} />
+                  <strong>{copy.designs[design]}</strong>
+                  <span>{copy.designBlurbs[id]}</span>
+                </button>
+              )
+            })}
           </div>
           {surface.paintMode === 'design' && surface.design !== 'none' && (
             <div className="color-pickers">

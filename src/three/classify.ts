@@ -23,7 +23,10 @@ export function classifyPart(meshName: string, materialName: string, object: Obj
   const mat = materialName.toLowerCase()
   const hay = `${mesh} ${mat}`
 
-  if (hay.includes('red_glass') || hay.includes('light_glass') || hay.includes('lightemissive') || hay.includes('lighta_') || hay.includes('lights1')) {
+  if (hay.includes('red_glass')) {
+    return 'glass'
+  }
+  if (hay.includes('light_glass') || hay.includes('lightemissive') || hay.includes('lighta_') || hay.includes('lights1')) {
     return 'keep'
   }
   if (hay.includes('window') || hay.includes('mat_glass') || (hay.includes('glass') && !hay.includes('light'))) {
@@ -41,15 +44,15 @@ export function classifyPart(meshName: string, materialName: string, object: Obj
   if (hay.includes('tire_hub') || hay.includes('mat_tire_hub') || hay.includes('wheel1a') || hay.includes('3dwheel')) {
     return 'rim'
   }
-  if (hay.includes('paint_material') || hay.includes('details_mat1') || hay.includes('base_004')) {
-    return 'paint'
-  }
   if (
-    hay.includes('grille') ||
-    hay.includes('badge') ||
-    hay.includes('grid0') ||
+    hay.includes('paint_material') ||
+    hay.includes('details_mat1') ||
+    hay.includes('base_004') ||
     hay.includes('coloured_material')
   ) {
+    return 'paint'
+  }
+  if (hay.includes('grille') || hay.includes('badge') || hay.includes('grid0')) {
     return 'trim'
   }
   return 'keep'

@@ -5,9 +5,13 @@ import * as THREE from 'three'
 import type { CameraView, ConfigState, ModelId } from '../types'
 import { CarModel } from './CarModel'
 
+export type StudioFrame = 'desktop' | 'full' | 'half'
+
 interface OrbitControlsImpl {
   target: THREE.Vector3
   update: () => void
+  addEventListener: (type: 'start', listener: () => void) => void
+  removeEventListener: (type: 'start', listener: () => void) => void
 }
 
 const VIEWS: Record<CameraView, { pos: [number, number, number]; target: [number, number, number] }> = {
@@ -18,41 +22,124 @@ const VIEWS: Record<CameraView, { pos: [number, number, number]; target: [number
   roof: { pos: [0.12, 8.6, 1.6], target: [0, 0.4, 0] },
 }
 
+function framing(frame: StudioFrame, aspect: number) {
+  if (frame === 'full') {
+    const pull = aspect < 0.5 ? 1.05 : aspect < 0.62 ? 1.02 : aspect < 0.82 ? 1.08 : 1.12
+    return { pull, fov: 33, extraY: 0.06, targetY: -0.2 }
+  }
+  if (frame === 'half') {
+    const pull = aspect < 0.78 ? 0.92 : aspect < 1.05 ? 0.84 : 0.8
+    return { pull, fov: 30, extraY: 0.04, targetY: -0.02 }
+  }
+  const pull = aspect < 1.15 ? 1.55 : aspect < 1.45 ? 1.22 : 1
+  return { pull, fov: 34, extraY: 0, targetY: 0 }
+}
+
+function shotPose(view: CameraView, model: ModelId, frame: StudioFrame, aspect: number) {
+  const lift = model === 'urus' ? 0.22 : 0
+  const preset = VIEWS[view]
+  const shot = framing(frame, aspect)
+  return {
+    position: new THREE.Vector3(
+      preset.pos[0] * shot.pull,
+      preset.pos[1] + lift + shot.extraY,
+      preset.pos[2] * shot.pull,
+    ),
+    target: new THREE.Vector3(
+      preset.target[0],
+      preset.target[1] + lift * 0.4 + shot.targetY,
+      preset.target[2],
+    ),
+    fov: shot.fov,
+  }
+}
+
 function CameraRig({
   view,
   nonce,
   model,
+  frame,
 }: {
   view: CameraView
   nonce: number
   model: ModelId
+  frame: StudioFrame
 }) {
-  const { camera } = useThree()
+  const { camera, size, gl } = useThree()
   const controls = useThree((state) => state.controls) as OrbitControlsImpl | null
-  const anim = useRef(0)
-  const from = useRef(new THREE.Vector3())
-  const fromTarget = useRef(new THREE.Vector3())
+  const hold = useRef(false)
+  const lastSize = useRef('')
+  const lastFrame = useRef(frame)
+  const lastNonce = useRef(nonce)
+  const lastView = useRef(view)
+  const blendFrom = useRef(new THREE.Vector3())
+  const blendTarget = useRef(new THREE.Vector3())
+  const blendFov = useRef(34)
+  const blendStart = useRef(0)
+  const blending = useRef(true)
 
   useEffect(() => {
-    from.current.copy(camera.position)
-    if (controls) fromTarget.current.copy(controls.target)
-    anim.current = 1
-  }, [nonce, camera, controls, view])
+    if (!controls) return
+    const onStart = () => {
+      hold.current = true
+      blending.current = false
+    }
+    controls.addEventListener('start', onStart)
+    return () => controls.removeEventListener('start', onStart)
+  }, [controls])
 
-  useFrame((_, dt) => {
-    if (anim.current <= 0 || !controls) return
-    anim.current = Math.max(0, anim.current - dt * 1.6)
-    const t = 1 - anim.current
+  useFrame(() => {
+    if (!controls) return
+    if (!(camera instanceof THREE.PerspectiveCamera)) return
+    const host = gl.domElement.closest('.config-screen')
+    const live = host?.getAttribute('data-frame')
+    const liveFrame: StudioFrame = live === 'half' || live === 'full' || live === 'desktop' ? live : frame
+    const liveViewAttr = host?.getAttribute('data-view')
+    const liveView: CameraView =
+      liveViewAttr === 'front' || liveViewAttr === 'side' || liveViewAttr === 'rear' || liveViewAttr === 'roof' || liveViewAttr === 'threeQuarter'
+        ? liveViewAttr
+        : view
+    const liveNonce = Number(host?.getAttribute('data-nonce') ?? nonce)
+    const stage = gl.domElement.closest('.viewport')
+    const width = stage?.clientWidth || gl.domElement.clientWidth || size.width
+    const height = stage?.clientHeight || gl.domElement.clientHeight || size.height
+    const sizeKey = `${Math.round(width)}x${Math.round(height)}`
+    const frameChanged = liveFrame !== lastFrame.current || liveNonce !== lastNonce.current || liveView !== lastView.current
+    const sizeChanged = sizeKey !== lastSize.current
+    if (frameChanged || (sizeChanged && !blending.current)) {
+      hold.current = false
+      blendFrom.current.copy(camera.position)
+      blendTarget.current.copy(controls.target)
+      blendFov.current = camera.fov
+      blendStart.current = performance.now()
+      blending.current = true
+    }
+    if (frameChanged || sizeChanged) {
+      lastFrame.current = liveFrame
+      lastNonce.current = liveNonce
+      lastView.current = liveView
+      lastSize.current = sizeKey
+    }
+    const canvasLag = Math.abs(gl.domElement.clientWidth - width) > 2 || Math.abs(gl.domElement.clientHeight - height) > 2
+    if (canvasLag) blending.current = true
+    if (hold.current || !blending.current) return
+    const aspect = width / Math.max(1, height)
+    const shot = shotPose(liveView, model, liveFrame, aspect)
+    const t = Math.min(1, (performance.now() - blendStart.current) / 680)
     const ease = t * t * (3 - 2 * t)
-    const lift = model === 'urus' ? 0.22 : 0
-    const preset = VIEWS[view]
-    const aspect = camera instanceof THREE.PerspectiveCamera ? camera.aspect : 1.4
-    const pull = aspect < 1.15 ? 1.55 : aspect < 1.45 ? 1.22 : 1
-    const to = new THREE.Vector3(preset.pos[0] * pull, preset.pos[1] + lift, preset.pos[2] * pull)
-    const target = new THREE.Vector3(preset.target[0], preset.target[1] + lift * 0.4, preset.target[2])
-    camera.position.lerpVectors(from.current, to, ease)
-    controls.target.lerpVectors(fromTarget.current, target, ease)
+    if (t >= 1) {
+      camera.position.copy(shot.position)
+      controls.target.copy(shot.target)
+      camera.fov = shot.fov
+    } else {
+      camera.position.lerpVectors(blendFrom.current, shot.position, ease)
+      controls.target.lerpVectors(blendTarget.current, shot.target, ease)
+      camera.fov = THREE.MathUtils.lerp(blendFov.current, shot.fov, ease)
+    }
+    camera.aspect = aspect
+    camera.updateProjectionMatrix()
     controls.update()
+    if (t >= 1) blending.current = false
   })
 
   return null
@@ -67,17 +154,17 @@ function Showroom() {
       <directionalLight
         castShadow
         position={[4.8, 7.4, 3.2]}
-        intensity={1.45}
+        intensity={1.85}
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
       />
       <directionalLight position={[-5.2, 3.2, -2.2]} intensity={0.5} color="#cfefff" />
       <spotLight position={[0, 7.2, 0.4]} intensity={1.25} angle={0.72} penumbra={0.65} color="#ffffff" />
-      <Environment resolution={256} environmentIntensity={0.95}>
+      <Environment resolution={256} environmentIntensity={1.2}>
         <Lightformer form="rect" intensity={5.4} position={[0, 6.2, 0]} scale={[11, 1.5, 1]} rotation-x={Math.PI / 2} />
         <Lightformer form="rect" intensity={2.6} position={[6.2, 2.3, 1]} scale={[1.2, 5.2, 1]} color="#f4f7ff" />
         <Lightformer form="rect" intensity={1.9} position={[-6.2, 2.1, -1]} scale={[1.2, 5.2, 1]} color="#d5f6ff" />
-        <Lightformer form="rect" intensity={1.15} position={[0, 2.5, -7.2]} scale={[8.4, 1.2, 1]} color="#E11D2E" />
+        <Lightformer form="rect" intensity={0.42} position={[0, 2.5, -7.2]} scale={[8.4, 1.2, 1]} color="#f4f1ea" />
         <Lightformer form="ring" intensity={0.85} position={[0, 1.25, 6.2]} scale={3.2} color="#00D9EA" />
       </Environment>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
@@ -97,11 +184,13 @@ export function StudioScene({
   config,
   view,
   viewNonce,
+  frame,
   onReady,
 }: {
   config: ConfigState
   view: CameraView
   viewNonce: number
+  frame: StudioFrame
   onReady?: () => void
 }) {
   return (
@@ -110,7 +199,11 @@ export function StudioScene({
       dpr={[1, 1.6]}
       camera={{ position: [5.4, 1.85, 5.8], fov: 34, near: 0.1, far: 60 }}
       gl={{ antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
-      onCreated={() => onReady?.()}
+      style={{ touchAction: 'none', width: '100%', height: '100%' }}
+      onCreated={({ gl }) => {
+        gl.domElement.style.touchAction = 'none'
+        onReady?.()
+      }}
     >
       <Showroom />
       <Suspense fallback={null}>
@@ -122,12 +215,12 @@ export function StudioScene({
         dampingFactor={0.08}
         enablePan={false}
         minDistance={2.15}
-        maxDistance={12.5}
+        maxDistance={18}
         minPolarAngle={0.18}
         maxPolarAngle={Math.PI / 2 - 0.06}
         target={[0, 0.62, 0]}
       />
-      <CameraRig view={view} nonce={viewNonce} model={config.model} />
+      <CameraRig view={view} nonce={viewNonce} model={config.model} frame={frame} />
     </Canvas>
   )
 }
