@@ -1,8 +1,21 @@
-import { useState } from 'react'
-import { CALIPERS, FILMS, FINISHES, PPF_PACKAGES, PRESETS, RIMS, TINTS } from '../data'
+import { useMemo, useState } from 'react'
+import {
+  CALIPERS,
+  DESIGN_DEFAULTS,
+  DESIGNS,
+  FILM_GROUPS,
+  FILMS,
+  FINISHES,
+  PPF_PACKAGES,
+  PRESETS,
+  RIMS,
+  TINTS,
+  applySurfacePatch,
+} from '../data'
 import { t } from '../i18n'
 import { quoteRows, whatsappUrl } from '../quote'
-import type { ConfigState, Lang, ServiceInfoId } from '../types'
+import { ZONE_IDS } from '../three/zones'
+import type { ConfigState, DesignId, Lang, ServiceInfoId, SurfaceSpec, ZoneId } from '../types'
 import { InfoModal } from './InfoModal'
 
 function ServiceHead({
@@ -26,6 +39,11 @@ function ServiceHead({
   )
 }
 
+function activeSurface(config: ConfigState): SurfaceSpec {
+  if (config.coverage === 'whole') return config.whole
+  return config.zones[config.selectedZones[0] ?? 'body']
+}
+
 export function SidePanel({
   lang,
   config,
@@ -45,6 +63,16 @@ export function SidePanel({
 }) {
   const copy = t(lang)
   const [info, setInfo] = useState<ServiceInfoId | null>(null)
+  const surface = useMemo(() => activeSurface(config), [config])
+
+  const patchSurface = (patch: Partial<SurfaceSpec>) => onChange(applySurfacePatch(config, patch))
+
+  const toggleZone = (zone: ZoneId) => {
+    const selected = config.selectedZones.includes(zone)
+      ? config.selectedZones.filter((item) => item !== zone)
+      : [...config.selectedZones, zone]
+    onChange({ ...config, selectedZones: selected.length ? selected : [zone] })
+  }
 
   return (
     <aside className={`side-panel ${open ? 'open' : ''}`}>
@@ -67,27 +95,72 @@ export function SidePanel({
         </section>
 
         <section className="stack">
-          <ServiceHead title={copy.wrap} infoId="wrap" onInfo={setInfo} infoLabel={copy.infoLabel} />
-          <div className="swatch-grid">
-            {FILMS.map((film) => (
-              <button
-                key={film.id}
-                type="button"
-                className={`swatch ${config.paintMode === 'wrap' && config.film === film.id ? 'active' : ''}`}
-                onClick={() => onChange({ ...config, paintMode: 'wrap', film: film.id })}
-              >
-                <i style={{ background: film.color }} />
-                <span>{copy.films[film.id]}</span>
-              </button>
-            ))}
+          <ServiceHead title={copy.coverageTitle} infoId="coverage" onInfo={setInfo} infoLabel={copy.infoLabel} />
+          <div className="mode-toggle">
+            <button
+              type="button"
+              className={config.coverage === 'whole' ? 'active' : ''}
+              onClick={() => onChange({ ...config, coverage: 'whole' })}
+            >
+              {copy.wholeCar}
+            </button>
+            <button
+              type="button"
+              className={config.coverage === 'zones' ? 'active' : ''}
+              onClick={() => onChange({ ...config, coverage: 'zones' })}
+            >
+              {copy.byZone}
+            </button>
           </div>
+          {config.coverage === 'zones' && (
+            <>
+              <p className="hint">{copy.zoneHint}</p>
+              <div className="zone-grid">
+                {ZONE_IDS.map((zone) => (
+                  <button
+                    key={zone}
+                    type="button"
+                    className={config.selectedZones.includes(zone) ? 'active' : ''}
+                    onClick={() => toggleZone(zone)}
+                  >
+                    {copy.zones[zone]}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+
+        <section className="stack">
+          <ServiceHead title={copy.wrap} infoId="wrap" onInfo={setInfo} infoLabel={copy.infoLabel} />
+          {FILM_GROUPS.map((group) => (
+            <div key={group.id} className="stack tight">
+              <h3>{copy.filmGroups[group.id]}</h3>
+              <div className="swatch-grid">
+                {group.films.map((id) => {
+                  const film = FILMS.find((item) => item.id === id)!
+                  return (
+                    <button
+                      key={film.id}
+                      type="button"
+                      className={`swatch ${surface.paintMode === 'wrap' && surface.film === film.id ? 'active' : ''}`}
+                      onClick={() => patchSurface({ paintMode: 'wrap', film: film.id })}
+                    >
+                      <i style={{ background: film.color }} />
+                      <span>{copy.films[film.id]}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
           <div className="chip-row">
             {FINISHES.map((finish) => (
               <button
                 key={finish}
                 type="button"
-                className={config.paintMode === 'wrap' && config.finish === finish ? 'active' : ''}
-                onClick={() => onChange({ ...config, paintMode: 'wrap', finish })}
+                className={surface.paintMode === 'wrap' && surface.finish === finish ? 'active' : ''}
+                onClick={() => patchSurface({ paintMode: 'wrap', finish })}
               >
                 {copy.finishes[finish]}
               </button>
@@ -96,19 +169,86 @@ export function SidePanel({
         </section>
 
         <section className="stack">
-          <ServiceHead title={copy.ppf} infoId="ppf" onInfo={setInfo} infoLabel={copy.infoLabel} />
+          <ServiceHead title={copy.designsTitle} infoId="designs" onInfo={setInfo} infoLabel={copy.infoLabel} />
           <div className="chip-row">
-            {PPF_PACKAGES.map((pack) => (
+            {DESIGNS.map((design) => (
               <button
-                key={pack}
+                key={design}
                 type="button"
-                className={config.paintMode === 'ppf' && config.ppf === pack ? 'active' : ''}
-                onClick={() => onChange({ ...config, paintMode: 'ppf', ppf: pack })}
+                className={surface.paintMode === 'design' && surface.design === design ? 'active' : ''}
+                onClick={() =>
+                  patchSurface({
+                    paintMode: 'design',
+                    design,
+                    colors: { ...DESIGN_DEFAULTS[design as Exclude<DesignId, 'none'>] },
+                    finish: design === 'mintSide' || design === 'geoCamo' ? 'satin' : 'gloss',
+                  })
+                }
               >
-                {copy.ppfPackages[pack]}
+                {copy.designs[design]}
               </button>
             ))}
           </div>
+          {surface.paintMode === 'design' && surface.design !== 'none' && (
+            <div className="color-pickers">
+              {(['primary', 'secondary', 'accent'] as const).map((key) => (
+                <label key={key}>
+                  <span>
+                    {key === 'primary' ? copy.designPrimary : key === 'secondary' ? copy.designSecondary : copy.designAccent}
+                  </span>
+                  <input
+                    type="color"
+                    value={surface.colors[key]}
+                    onChange={(event) =>
+                      patchSurface({
+                        paintMode: 'design',
+                        design: surface.design as DesignId,
+                        colors: { ...surface.colors, [key]: event.target.value },
+                      })
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="stack">
+          <ServiceHead title={copy.ppf} infoId="ppf" onInfo={setInfo} infoLabel={copy.infoLabel} />
+          {config.coverage === 'whole' ? (
+            <div className="chip-row">
+              {PPF_PACKAGES.map((pack) => (
+                <button
+                  key={pack}
+                  type="button"
+                  className={config.whole.paintMode === 'ppf' && config.ppfPackage === pack ? 'active' : ''}
+                  onClick={() =>
+                    onChange(
+                      applySurfacePatch(
+                        { ...config, ppfPackage: pack },
+                        { paintMode: 'ppf', ppf: pack === 'fullSatin' ? 'satin' : 'gloss' },
+                      ),
+                    )
+                  }
+                >
+                  {copy.ppfPackages[pack]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="chip-row">
+              {(['gloss', 'satin'] as const).map((pack) => (
+                <button
+                  key={pack}
+                  type="button"
+                  className={surface.paintMode === 'ppf' && surface.ppf === pack ? 'active' : ''}
+                  onClick={() => patchSurface({ paintMode: 'ppf', ppf: pack })}
+                >
+                  {copy.zonePpf[pack]}
+                </button>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="stack">
@@ -196,7 +336,7 @@ export function SidePanel({
           <h2>{copy.quoteTitle}</h2>
           <dl className="quote-list">
             {quoteRows(lang, config).map((row) => (
-              <div key={row.label}>
+              <div key={`${row.label}-${row.value}`}>
                 <dt>{row.label}</dt>
                 <dd>{row.value}</dd>
               </div>

@@ -100,8 +100,7 @@ export default function App() {
           onPreset={(id) => {
             const preset = PRESETS.find((item) => item.id === id)
             if (!preset) return
-            setConfig(preset.apply())
-            setModel(preset.model)
+            setConfig(preset.apply(model))
           }}
           onReset={() => setConfig(defaultConfig(model))}
           onChangeModel={() => setScreen('select')}

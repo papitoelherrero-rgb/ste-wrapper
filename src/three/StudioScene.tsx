@@ -109,7 +109,7 @@ export function StudioScene({
       shadows
       dpr={[1, 1.6]}
       camera={{ position: [5.4, 1.85, 5.8], fov: 34, near: 0.1, far: 60 }}
-      gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
+      gl={{ antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
       onCreated={() => onReady?.()}
     >
       <Showroom />
