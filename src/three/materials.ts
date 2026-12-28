@@ -429,7 +429,7 @@ export function createMirrorTrimMaterial(
          if (steClassifyZone(vSteWorldPos, vSteWorldNormal) == 7) metalnessFactor = uZoneMetal[7];`,
       )
   }
-  material.customProgramCacheKey = () => 'ste-mirror-trim-v1'
+  material.customProgramCacheKey = () => 'ste-mirror-trim-v2'
   return material
 }
 
