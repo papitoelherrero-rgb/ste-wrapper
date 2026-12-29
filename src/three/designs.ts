@@ -28,8 +28,8 @@ vec4 steLiveryTex(sampler2DArray tex, vec2 uv, float slot) {
 }
 
 vec4 steLiverySample(float slot, vec3 worldPos, vec3 worldNrm) {
-  vec3 span = max(uBoxMax - uBoxMin, vec3(0.0001));
-  vec3 n = clamp((worldPos - uBoxMin) / span, 0.0, 1.0);
+  vec3 span = max(uLiveryMax - uLiveryMin, vec3(0.0001));
+  vec3 n = clamp((worldPos - uLiveryMin) / span, 0.0, 1.0);
   vec3 N = normalize(worldNrm);
   float sideU = N.x >= 0.0 ? (1.0 - n.z) : n.z;
   vec4 side = steLiveryTex(uLiverySide, vec2(sideU, n.y), slot);
@@ -38,12 +38,41 @@ vec4 steLiverySample(float slot, vec3 worldPos, vec3 worldNrm) {
   float endU = mix(1.0 - n.x, n.x, frontFace);
   float endV = mix(n.y * 0.5, 0.5 + n.y * 0.5, frontFace);
   vec4 ends = steLiveryTex(uLiveryEnds, vec2(endU, endV), slot);
-  float up = smoothstep(0.22, 0.58, N.y);
-  float wSide = pow(abs(N.x), 5.0) * (1.0 - up * 0.82);
-  float wTop = pow(max(N.y, 0.0), 2.4) + up * 1.35;
-  float wEnd = pow(abs(N.z), 5.0) * (1.0 - up * 0.55);
+  float up = smoothstep(0.18, 0.52, N.y);
+  float wSide = pow(abs(N.x), 5.0) * (1.0 - up * 0.78);
+  float wTop = pow(max(N.y, 0.0), 2.1) + up * 1.7;
+  float wEnd = pow(abs(N.z), 5.0) * (1.0 - up * 0.7);
   float sumw = max(wSide + wTop + wEnd, 0.0001);
   return (side * wSide + top * wTop + ends * wEnd) / sumw;
+}
+
+vec4 steLiverySampleZone(float slot, vec3 worldPos, vec3 worldNrm, int zone) {
+  vec3 span = max(uLiveryMax - uLiveryMin, vec3(0.0001));
+  vec3 n = clamp((worldPos - uLiveryMin) / span, 0.0, 1.0);
+  vec3 N = normalize(worldNrm);
+  float sideU = N.x >= 0.0 ? (1.0 - n.z) : n.z;
+  vec4 side = steLiveryTex(uLiverySide, vec2(sideU, n.y), slot);
+  vec4 top = steLiveryTex(uLiveryTop, vec2(n.x, n.z), slot);
+  float frontFace = step(0.0, N.z);
+  float endU = mix(1.0 - n.x, n.x, frontFace);
+  float endV = mix(n.y * 0.5, 0.5 + n.y * 0.5, frontFace);
+  vec4 ends = steLiveryTex(uLiveryEnds, vec2(endU, endV), slot);
+  if (zone == 0 || zone == 2) {
+    float lip = smoothstep(0.42, 0.12, N.y) * smoothstep(0.35, 0.75, abs(N.z));
+    return mix(top, ends, lip * 0.35);
+  }
+  if (zone == 5 || zone == 6) {
+    float rise = smoothstep(0.28, 0.62, N.y);
+    return mix(ends, top, rise * 0.22);
+  }
+  if (zone == 4) {
+    float lid = smoothstep(0.22, 0.58, N.y);
+    return mix(ends, top, lid);
+  }
+  float flank = smoothstep(0.18, 0.55, abs(N.x));
+  float deck = smoothstep(0.42, 0.78, N.y);
+  vec4 body = mix(side, ends, (1.0 - flank) * smoothstep(0.35, 0.8, abs(N.z)));
+  return mix(body, top, deck * 0.55);
 }
 `
 

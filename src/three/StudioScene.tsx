@@ -28,16 +28,17 @@ export function isCaptureMode() {
 
 function framing(frame: StudioFrame, aspect: number) {
   if (frame === 'full') {
-    const portrait = aspect < 0.72
-    const pull = portrait ? (aspect < 0.5 ? 1.42 : 1.3) : aspect < 0.9 ? 1.1 : 1.12
-    return { pull, fov: portrait ? 36 : 34, extraY: portrait ? 0.05 : 0.04, targetY: portrait ? -0.12 : -0.08 }
+    if (aspect < 0.55) return { pull: 1.36, fov: 50, extraY: 0.12, targetY: 0.06 }
+    if (aspect < 0.78) return { pull: 1.24, fov: 44, extraY: 0.08, targetY: 0.02 }
+    return { pull: aspect < 0.95 ? 1.1 : 1.04, fov: 36, extraY: 0.04, targetY: -0.02 }
   }
   if (frame === 'half') {
-    const pull = aspect < 0.78 ? 1.28 : aspect < 1.05 ? 1.06 : 0.94
-    return { pull, fov: 34, extraY: 0.03, targetY: -0.03 }
+    if (aspect < 0.72) return { pull: 1.2, fov: 42, extraY: 0.05, targetY: 0.02 }
+    if (aspect < 1.05) return { pull: 1.08, fov: 36, extraY: 0.03, targetY: 0.0 }
+    return { pull: 0.96, fov: 34, extraY: 0.02, targetY: 0.0 }
   }
-  const pull = aspect < 1.15 ? 1.42 : aspect < 1.45 ? 1.16 : 1
-  return { pull, fov: 34, extraY: 0, targetY: 0 }
+  const pull = aspect < 0.95 ? 1.2 : aspect < 1.25 ? 1.06 : aspect < 1.55 ? 0.98 : 0.92
+  return { pull, fov: 34, extraY: 0.02, targetY: 0.02 }
 }
 
 function shotPose(view: CameraView, model: ModelId, frame: StudioFrame, aspect: number) {

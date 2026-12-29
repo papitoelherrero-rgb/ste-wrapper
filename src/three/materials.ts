@@ -77,6 +77,8 @@ export interface ZoneLook {
 export interface PaintUniforms {
   uBoxMin: { value: THREE.Vector3 }
   uBoxMax: { value: THREE.Vector3 }
+  uLiveryMin: { value: THREE.Vector3 }
+  uLiveryMax: { value: THREE.Vector3 }
   uCarbonRoof: { value: number }
   uCarbonMap: { value: THREE.Texture }
   uCeramic: { value: number }
@@ -140,6 +142,8 @@ export function createPaintUniforms(): PaintUniforms {
   return {
     uBoxMin: { value: new THREE.Vector3(-1, 0, -2.3) },
     uBoxMax: { value: new THREE.Vector3(1, 1.4, 2.3) },
+    uLiveryMin: { value: new THREE.Vector3(-0.95, 0.12, -2.2) },
+    uLiveryMax: { value: new THREE.Vector3(0.95, 1.38, 2.2) },
     uCarbonRoof: { value: 0 },
     uCarbonMap: { value: getCarbonTexture() },
     uCeramic: { value: 0 },
@@ -241,6 +245,8 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
          varying vec3 vSteWorldNormal;
          uniform vec3 uBoxMin;
          uniform vec3 uBoxMax;
+         uniform vec3 uLiveryMin;
+         uniform vec3 uLiveryMax;
          uniform float uCarbonRoof;
          uniform sampler2D uCarbonMap;
          uniform float uCeramic;
@@ -305,7 +311,7 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
            if (normalize(vSteWorldNormal).y < -0.35) {
              steCol = uZonePrimary[steZ];
            } else {
-             vec4 steLiv = steLiverySample(uZoneLivery[steZ], vSteWorldPos, vSteWorldNormal);
+             vec4 steLiv = steLiverySampleZone(uZoneLivery[steZ], vSteWorldPos, vSteWorldNormal, steZ);
              steCol = steToLinear(steLiv.rgb);
            }
          } else if (uZoneDesign[steZ] > 0.5) {
@@ -336,7 +342,7 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
          int steZr = steZoneId();
          roughnessFactor = uZoneRough[steZr];
          if (uZoneLivery[steZr] >= 0.0 && normalize(vSteWorldNormal).y >= -0.35) {
-           float steTag = steLiverySample(uZoneLivery[steZr], vSteWorldPos, vSteWorldNormal).a;
+           float steTag = steLiverySampleZone(uZoneLivery[steZr], vSteWorldPos, vSteWorldNormal, steZr).a;
            roughnessFactor = mix(0.48, 0.13, smoothstep(0.2, 0.58, steTag));
            roughnessFactor = mix(roughnessFactor, 0.07, smoothstep(0.78, 0.96, steTag));
          }
@@ -348,7 +354,7 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
         `#include <metalnessmap_fragment>
          metalnessFactor = uZoneMetal[steZoneId()];
          if (uZoneLivery[steZoneId()] >= 0.0 && normalize(vSteWorldNormal).y >= -0.35) {
-           float steTagM = steLiverySample(uZoneLivery[steZoneId()], vSteWorldPos, vSteWorldNormal).a;
+           float steTagM = steLiverySampleZone(uZoneLivery[steZoneId()], vSteWorldPos, vSteWorldNormal, steZoneId()).a;
            metalnessFactor = mix(0.34, 0.74, smoothstep(0.2, 0.58, steTagM));
            metalnessFactor = mix(metalnessFactor, 0.96, smoothstep(0.72, 0.94, steTagM));
          }
@@ -361,7 +367,7 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
          material.clearcoat = uZoneCoat[steZc];
          material.clearcoatRoughness = max(uZoneCoatRough[steZc], 0.045);
          if (uZoneLivery[steZc] >= 0.0 && normalize(vSteWorldNormal).y >= -0.35) {
-           float steTagC = steLiverySample(uZoneLivery[steZc], vSteWorldPos, vSteWorldNormal).a;
+           float steTagC = steLiverySampleZone(uZoneLivery[steZc], vSteWorldPos, vSteWorldNormal, steZc).a;
            material.clearcoat = mix(0.38, 1.0, smoothstep(0.2, 0.62, steTagC));
            material.clearcoatRoughness = mix(0.4, 0.045, smoothstep(0.2, 0.7, steTagC));
          }
@@ -376,7 +382,7 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
 export function createForcedPaintMaterial(zone: number): THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } } {
   const material = createPaintMaterial()
   material.userData.uniforms.uForceZone.value = zone
-  material.customProgramCacheKey = () => `ste-paint-zones-v10-force-${zone}`
+  material.customProgramCacheKey = () => `ste-paint-zones-v12-force-${zone}`
   return material
 }
 
@@ -394,7 +400,7 @@ export function createPaintMaterial(): THREE.MeshPhysicalMaterial & { userData: 
     clearcoatRoughness: 0.06,
     envMapIntensity: 1.15,
   }) as THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } }
-  bindPaintShader(material, uniforms, 'ste-paint-zones-v10')
+  bindPaintShader(material, uniforms, 'ste-paint-zones-v12')
   return material
 }
 
@@ -427,6 +433,8 @@ export function createMirrorTrimMaterial(
          varying vec3 vSteWorldNormal;
          uniform vec3 uBoxMin;
          uniform vec3 uBoxMax;
+         uniform vec3 uLiveryMin;
+         uniform vec3 uLiveryMax;
          uniform float uMirrorAx;
          uniform float uMirrorY0;
          uniform float uMirrorY1;
@@ -474,7 +482,7 @@ export function createMirrorTrimMaterial(
          if (steClassifyZone(vSteWorldPos, vSteWorldNormal) == 7) {
            vec3 steCol = uZoneColor[7];
            if (uZoneLivery[7] >= 0.0) {
-             vec4 steLiv = steLiverySample(uZoneLivery[7], vSteWorldPos, vSteWorldNormal);
+             vec4 steLiv = steLiverySampleZone(uZoneLivery[7], vSteWorldPos, vSteWorldNormal, 7);
              steCol = steToLinear(steLiv.rgb);
            } else if (uZoneDesign[7] > 0.5) {
              steCol = steApplyDesign(int(uZoneDesign[7] + 0.5), vSteWorldPos, vSteWorldNormal, uZonePrimary[7], uZoneSecondary[7], uZoneAccent[7]);
@@ -493,7 +501,7 @@ export function createMirrorTrimMaterial(
          if (steClassifyZone(vSteWorldPos, vSteWorldNormal) == 7) metalnessFactor = uZoneMetal[7];`,
       )
   }
-  material.customProgramCacheKey = () => 'ste-mirror-trim-v6'
+  material.customProgramCacheKey = () => 'ste-mirror-trim-v8'
   return material
 }
 
@@ -566,11 +574,14 @@ export function applyPaintMaterial(
   material: THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } },
   config: ConfigState,
   box: THREE.Box3,
+  liveryBox: THREE.Box3 = box,
 ) {
   const uniforms = material.userData.uniforms
   const factory = MODELS[config.model].factory
   uniforms.uBoxMin.value.copy(box.min)
   uniforms.uBoxMax.value.copy(box.max)
+  uniforms.uLiveryMin.value.copy(liveryBox.min)
+  uniforms.uLiveryMax.value.copy(liveryBox.max)
   applyZoneCuts(uniforms, ZONE_CUTS[config.model])
   uniforms.uCarbonRoof.value = config.carbonRoof ? 1 : 0
   uniforms.uCeramic.value = config.ceramic ? 1 : 0
@@ -695,6 +706,8 @@ export function createRimMaterial(original: THREE.Material): THREE.MeshPhysicalM
     uWheelAccent: { value: new THREE.Color('#e11d2e') },
     uBoxMin: { value: new THREE.Vector3(-1, 0, -2) },
     uBoxMax: { value: new THREE.Vector3(1, 1.4, 2) },
+    uLiveryMin: { value: new THREE.Vector3(-0.95, 0.12, -2.2) },
+    uLiveryMax: { value: new THREE.Vector3(0.95, 1.38, 2.2) },
     uLiverySide: { value: ensureLiveries(defaultLiveryConfig()).textures.side },
     uLiveryTop: { value: ensureLiveries(defaultLiveryConfig()).textures.top },
     uLiveryEnds: { value: ensureLiveries(defaultLiveryConfig()).textures.ends },
@@ -732,6 +745,8 @@ export function createRimMaterial(original: THREE.Material): THREE.MeshPhysicalM
          uniform vec3 uWheelAccent;
          uniform vec3 uBoxMin;
          uniform vec3 uBoxMax;
+         uniform vec3 uLiveryMin;
+         uniform vec3 uLiveryMax;
          ${LIVERY_UNIFORMS}
          uniform float uWheelLivery;
          ${DESIGN_GLSL}
@@ -757,7 +772,7 @@ export function createRimMaterial(original: THREE.Material): THREE.MeshPhysicalM
          }`,
       )
   }
-  material.customProgramCacheKey = () => 'ste-rim-zones-v4'
+  material.customProgramCacheKey = () => 'ste-rim-zones-v5'
   return material
 }
 
@@ -773,6 +788,8 @@ export function applyRimMaterial(material: THREE.MeshPhysicalMaterial, config: C
     uWheelAccent: { value: THREE.Color }
     uBoxMin: { value: THREE.Vector3 }
     uBoxMax: { value: THREE.Vector3 }
+    uLiveryMin: { value: THREE.Vector3 }
+    uLiveryMax: { value: THREE.Vector3 }
     uLiverySide: { value: THREE.Texture }
     uLiveryTop: { value: THREE.Texture }
     uLiveryEnds: { value: THREE.Texture }
@@ -780,6 +797,8 @@ export function applyRimMaterial(material: THREE.MeshPhysicalMaterial, config: C
   }
   uniforms.uBoxMin.value.copy(box.min)
   uniforms.uBoxMax.value.copy(box.max)
+  uniforms.uLiveryMin.value.copy(box.min)
+  uniforms.uLiveryMax.value.copy(box.max)
   const liveries = ensureLiveries(config)
   uniforms.uLiverySide.value = liveries.textures.side
   uniforms.uLiveryTop.value = liveries.textures.top
