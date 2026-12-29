@@ -57,10 +57,10 @@ export const FINISHES: FinishId[] = ['gloss', 'satin', 'matte', 'metallic', 'chr
 export const DESIGNS: DesignId[] = ['amgF1', 'pandemGeo', 'tiffanyDrift', 'saetta95', 'splitHalf', 'starlight']
 
 export const DESIGN_DEFAULTS: Record<Exclude<DesignId, 'none'>, DesignColors> = {
-  amgF1: { primary: '#4C5158', secondary: '#00D2BE', accent: '#0A0C0F' },
-  pandemGeo: { primary: '#F7F8FB', secondary: '#1B4FBF', accent: '#0E1638' },
-  tiffanyDrift: { primary: '#B7BEC8', secondary: '#5FE0D0', accent: '#F4F7FB' },
-  saetta95: { primary: '#D01218', secondary: '#FFD24A', accent: '#FF7A1A' },
+  amgF1: { primary: '#4A4E54', secondary: '#72E3C9', accent: '#0B0D10' },
+  pandemGeo: { primary: '#F4F6F9', secondary: '#1A56C6', accent: '#121A44' },
+  tiffanyDrift: { primary: '#969DA8', secondary: '#7BE8CE', accent: '#E8EEF5' },
+  saetta95: { primary: '#C41612', secondary: '#FFD026', accent: '#F57B1E' },
   splitHalf: { primary: '#111114', secondary: '#c8102e', accent: '#e7eef2' },
   starlight: { primary: '#070914', secondary: '#dce7ff', accent: '#7a5cff' },
 }
@@ -84,11 +84,11 @@ export const PPF_PACKAGES: PpfPackage[] = ['fullGloss', 'fullSatin', 'frontKit']
 
 export const MODELS: Record<
   ModelId,
-  { photo: string; factory: string; accent: string; length: number }
+  { photo: string; factory: string; accent: string; length: number; width: number; height: number }
 > = {
-  m2: { photo: '/photos/m2.jpg', factory: '#c44a12', accent: '#E11D2E', length: 4.58 },
-  c63: { photo: '/photos/c63.jpg', factory: '#2a2d31', accent: '#c8ccd1', length: 4.75 },
-  urus: { photo: '/photos/urus.jpg', factory: '#ff4a00', accent: '#f0c419', length: 5.13 },
+  m2: { photo: '/photos/m2.jpg', factory: '#c44a12', accent: '#E11D2E', length: 4.58, width: 1.89, height: 1.41 },
+  c63: { photo: '/photos/c63.jpg', factory: '#2a2d31', accent: '#c8ccd1', length: 4.75, width: 1.88, height: 1.44 },
+  urus: { photo: '/photos/urus.jpg', factory: '#ff4a00', accent: '#f0c419', length: 5.13, width: 2.02, height: 1.64 },
 }
 
 export const RIM_COLORS: Record<Exclude<RimId, 'stock'>, { color: string; metalness: number; roughness: number }> = {

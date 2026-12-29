@@ -168,28 +168,6 @@ export function CarModel({ config }: { config: ConfigState }) {
       }
     })
 
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('capture') === '1') {
-      root.traverse((object) => {
-        const mesh = object as THREE.Mesh
-        if (!mesh.isMesh) return
-        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
-        for (const material of materials) {
-          const std = material as THREE.MeshStandardMaterial
-          std.map = null
-          std.normalMap = null
-          std.roughnessMap = null
-          std.metalnessMap = null
-          std.aoMap = null
-          std.emissiveMap = null
-          const physical = material as THREE.MeshPhysicalMaterial
-          if ('clearcoat' in physical) physical.clearcoat = 0
-          if ('transmission' in physical) physical.transmission = 0
-          if ('sheen' in physical) physical.sheen = 0
-          material.needsUpdate = true
-        }
-      })
-    }
-
     if (rim) mergeRoleMeshes(root, 'rim', rim)
     if (caliper) mergeRoleMeshes(root, 'caliper', caliper)
 

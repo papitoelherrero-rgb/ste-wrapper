@@ -29,14 +29,14 @@ export function isCaptureMode() {
 function framing(frame: StudioFrame, aspect: number) {
   if (frame === 'full') {
     const portrait = aspect < 0.72
-    const pull = portrait ? (aspect < 0.5 ? 1.38 : 1.28) : aspect < 0.9 ? 1.12 : 1.16
-    return { pull, fov: portrait ? 38 : 34, extraY: portrait ? 0.08 : 0.05, targetY: portrait ? -0.22 : -0.12 }
+    const pull = portrait ? (aspect < 0.5 ? 1.42 : 1.3) : aspect < 0.9 ? 1.1 : 1.12
+    return { pull, fov: portrait ? 36 : 34, extraY: portrait ? 0.05 : 0.04, targetY: portrait ? -0.12 : -0.08 }
   }
   if (frame === 'half') {
-    const pull = aspect < 0.78 ? 1.18 : aspect < 1.05 ? 1.02 : 0.92
-    return { pull, fov: 34, extraY: 0.06, targetY: -0.04 }
+    const pull = aspect < 0.78 ? 1.28 : aspect < 1.05 ? 1.06 : 0.94
+    return { pull, fov: 34, extraY: 0.03, targetY: -0.03 }
   }
-  const pull = aspect < 1.15 ? 1.55 : aspect < 1.45 ? 1.22 : 1
+  const pull = aspect < 1.15 ? 1.42 : aspect < 1.45 ? 1.16 : 1
   return { pull, fov: 34, extraY: 0, targetY: 0 }
 }
 
@@ -167,23 +167,22 @@ function CapturePump({ active }: { active: boolean }) {
 
 function Showroom({ capture }: { capture: boolean }) {
   const shadowSize = capture ? 512 : 2048
-  const noEnv = capture
   return (
     <>
       <color attach="background" args={['#050505']} />
       <fog attach="fog" args={['#050505', 12, 26]} />
-      <ambientLight intensity={capture ? 0.55 : 0.22} />
+      <ambientLight intensity={capture ? 0.62 : 0.22} />
       <directionalLight
         castShadow={!capture}
         position={[4.8, 7.4, 3.2]}
-        intensity={capture ? 2.3 : 1.85}
+        intensity={capture ? 2.4 : 1.85}
         shadow-mapSize-width={shadowSize}
         shadow-mapSize-height={shadowSize}
       />
-      <directionalLight position={[-5.2, 3.2, -2.2]} intensity={0.5} color="#cfefff" />
-      <spotLight position={[0, 7.2, 0.4]} intensity={1.25} angle={0.72} penumbra={0.65} color="#ffffff" />
-      {!noEnv && (
-        <Environment resolution={capture ? 64 : 256} environmentIntensity={1.2}>
+      <directionalLight position={[-5.2, 3.2, -2.2]} intensity={capture ? 0.85 : 0.5} color="#cfefff" />
+      <spotLight position={[0, 7.2, 0.4]} intensity={capture ? 1.6 : 1.25} angle={0.72} penumbra={0.65} color="#ffffff" />
+      {!capture && (
+        <Environment resolution={256} environmentIntensity={1.2}>
           <Lightformer form="rect" intensity={5.4} position={[0, 6.2, 0]} scale={[11, 1.5, 1]} rotation-x={Math.PI / 2} />
           <Lightformer form="rect" intensity={2.6} position={[6.2, 2.3, 1]} scale={[1.2, 5.2, 1]} color="#f4f7ff" />
           <Lightformer form="rect" intensity={1.9} position={[-6.2, 2.1, -1]} scale={[1.2, 5.2, 1]} color="#d5f6ff" />
