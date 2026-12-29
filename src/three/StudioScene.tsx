@@ -71,8 +71,9 @@ function CameraRig({
   model: ModelId
   frame: StudioFrame
 }) {
-  const { camera, size, gl } = useThree()
+  const { camera, size, gl, invalidate } = useThree()
   const controls = useThree((state) => state.controls) as OrbitControlsImpl | null
+  const capture = isCaptureMode()
   const hold = useRef(false)
   const lastSize = useRef('')
   const lastFrame = useRef(frame)
@@ -119,6 +120,7 @@ function CameraRig({
       blendFov.current = camera.fov
       blendStart.current = performance.now()
       blending.current = true
+      if (capture) invalidate()
     }
     if (frameChanged || sizeChanged) {
       lastFrame.current = liveFrame
@@ -128,7 +130,10 @@ function CameraRig({
     }
     const canvasLag = Math.abs(gl.domElement.clientWidth - width) > 2 || Math.abs(gl.domElement.clientHeight - height) > 2
     if (canvasLag) blending.current = true
-    if (hold.current || !blending.current) return
+    if (hold.current || !blending.current) {
+      if (capture && canvasLag) invalidate()
+      return
+    }
     const aspect = width / Math.max(1, height)
     const shot = shotPose(liveView, model, liveFrame, aspect)
     const t = Math.min(1, (performance.now() - blendStart.current) / 680)
@@ -146,6 +151,7 @@ function CameraRig({
     camera.updateProjectionMatrix()
     controls.update()
     if (t >= 1) blending.current = false
+    else if (capture) invalidate()
   })
 
   return null
