@@ -36,7 +36,7 @@ function framing(frame: StudioFrame, aspect: number) {
   if (frame === 'half') {
     return { fov: aspect < 1.05 ? 38 : 35, margin: 1.04, extraY: 0.02, targetY: 0.03 }
   }
-  return { fov: 33, margin: aspect < 1.15 ? 1.1 : 1.06, extraY: 0.02, targetY: 0 }
+  return { fov: 32, margin: aspect < 1.15 ? 1.03 : 1.02, extraY: 0.015, targetY: 0 }
 }
 
 function fitDistance(view: CameraView, model: ModelId, aspect: number, fov: number, margin: number) {
@@ -63,8 +63,8 @@ function fitDistance(view: CameraView, model: ModelId, aspect: number, fov: numb
     spanY = spec.height * 1.16
     depth = Math.hypot(spec.length, spec.width) * 0.22
   } else {
-    spanX = spec.length * 0.74 + spec.width * 0.54
-    spanY = spec.height * 1.18
+    spanX = spec.length * 0.68 + spec.width * 0.5
+    spanY = spec.height * 1.12
   }
   const distW = (spanX * margin) / (2 * hHalf)
   const distH = (spanY * margin) / (2 * vHalf)
