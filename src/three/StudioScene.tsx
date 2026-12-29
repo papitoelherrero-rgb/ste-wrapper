@@ -34,8 +34,8 @@ function framing(frame: StudioFrame, aspect: number, view: CameraView) {
     return { pull: (aspect < 0.95 ? 1.02 : 0.94) * viewPull, fov: 34, extraY: 0.03, targetY: -0.02, shiftX: 0 }
   }
   if (frame === 'half') {
-    if (aspect < 1.05) return { pull: 1.04 * viewPull, fov: 39, extraY: 0.08, targetY: -0.03, shiftX: 0 }
-    return { pull: 0.98 * viewPull, fov: 34, extraY: 0.02, targetY: 0.0, shiftX: 0 }
+    if (aspect < 1.05) return { pull: 0.9 * viewPull, fov: 36, extraY: 0.02, targetY: 0.04, shiftX: 0 }
+    return { pull: 0.92 * viewPull, fov: 33, extraY: 0.01, targetY: 0.02, shiftX: 0 }
   }
   const pull = aspect < 0.95 ? 1.08 : aspect < 1.25 ? 0.96 : aspect < 1.55 ? 0.88 : 0.84
   return { pull: pull * viewPull, fov: 33, extraY: 0.02, targetY: 0.0, shiftX: 0 }
