@@ -179,6 +179,9 @@ function CameraRig({
       camera.fov = THREE.MathUtils.lerp(blendFov.current, shot.fov, ease)
     }
     camera.aspect = aspect
+    if (liveView === 'roof') camera.up.set(0, 0, -1)
+    else camera.up.set(0, 1, 0)
+    camera.lookAt(controls.target)
     camera.updateProjectionMatrix()
     controls.update()
     if (t >= 1) blending.current = false
@@ -280,7 +283,7 @@ export function StudioScene({
         enablePan={false}
         minDistance={2.15}
         maxDistance={22}
-        minPolarAngle={0.04}
+        minPolarAngle={0}
         maxPolarAngle={Math.PI / 2 - 0.06}
         target={[0, 0.62, 0]}
       />
