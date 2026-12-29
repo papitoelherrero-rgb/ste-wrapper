@@ -110,6 +110,27 @@ function normalizeCar(root: THREE.Object3D, targetLength: number) {
   return new THREE.Box3().setFromObject(root)
 }
 
+function paintBodyBox(root: THREE.Object3D, fallback: THREE.Box3) {
+  const box = new THREE.Box3()
+  let found = false
+  root.updateMatrixWorld(true)
+  root.traverse((object) => {
+    const mesh = object as THREE.Mesh
+    if (!mesh.isMesh || mesh.userData.role !== 'paint') return
+    box.expandByObject(mesh)
+    found = true
+  })
+  if (!found || box.isEmpty()) return fallback.clone()
+  const size = box.getSize(new THREE.Vector3())
+  const padX = size.x * 0.015
+  const padZ = size.z * 0.01
+  box.min.x -= padX
+  box.max.x += padX
+  box.min.z -= padZ
+  box.max.z += padZ
+  return box
+}
+
 export function CarModel({ config }: { config: ConfigState }) {
   const url = MODEL_URLS[config.model]
   const gltf = useGLTF(url, true, true)
@@ -184,13 +205,14 @@ export function CarModel({ config }: { config: ConfigState }) {
     })
 
     const box = normalizeCar(root, MODELS[config.model].length)
-    return { root, parts, box, paint, glass, rim, caliper, trimCache, forcedPaint, mirrorTrim }
+    const liveryBox = paintBodyBox(root, box)
+    return { root, parts, box, liveryBox, paint, glass, rim, caliper, trimCache, forcedPaint, mirrorTrim }
   }, [gltf.scene, config.model])
 
   useLayoutEffect(() => {
-    applyPaintMaterial(prepared.paint, config, prepared.box)
+    applyPaintMaterial(prepared.paint, config, prepared.box, prepared.liveryBox)
     for (const [zone, material] of prepared.forcedPaint) {
-      applyPaintMaterial(material, config, prepared.box)
+      applyPaintMaterial(material, config, prepared.box, prepared.liveryBox)
       material.userData.uniforms.uForceZone.value = zone
     }
     applyGlassMaterial(prepared.glass, config)
@@ -200,7 +222,7 @@ export function CarModel({ config }: { config: ConfigState }) {
     if (prepared.mirrorTrim) {
       applyTrimMaterial(prepared.mirrorTrim, config.dechrome)
     }
-    if (prepared.rim) applyRimMaterial(prepared.rim as THREE.MeshPhysicalMaterial, config, prepared.box)
+    if (prepared.rim) applyRimMaterial(prepared.rim as THREE.MeshPhysicalMaterial, config, prepared.liveryBox)
     if (prepared.caliper) applyCaliperMaterial(prepared.caliper as THREE.MeshPhysicalMaterial, config)
   }, [prepared, config])
 
