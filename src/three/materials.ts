@@ -376,7 +376,7 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
 export function createForcedPaintMaterial(zone: number): THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } } {
   const material = createPaintMaterial()
   material.userData.uniforms.uForceZone.value = zone
-  material.customProgramCacheKey = () => `ste-paint-zones-v7-force-${zone}`
+  material.customProgramCacheKey = () => `ste-paint-zones-v8-force-${zone}`
   return material
 }
 
@@ -394,7 +394,7 @@ export function createPaintMaterial(): THREE.MeshPhysicalMaterial & { userData: 
     clearcoatRoughness: 0.06,
     envMapIntensity: 1.15,
   }) as THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } }
-  bindPaintShader(material, uniforms, 'ste-paint-zones-v7')
+  bindPaintShader(material, uniforms, 'ste-paint-zones-v8')
   return material
 }
 
@@ -611,14 +611,15 @@ export function applyPaintMaterial(
 }
 
 export function createGlassMaterial(): THREE.MeshPhysicalMaterial {
+  const capture = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('capture') === '1'
   return new THREE.MeshPhysicalMaterial({
-    color: '#b7c9d4',
+    color: capture ? '#1b2830' : '#b7c9d4',
     metalness: 0.05,
     roughness: 0.04,
     transparent: true,
-    opacity: 0.16,
-    transmission: 0.9,
-    thickness: 0.35,
+    opacity: capture ? 0.78 : 0.16,
+    transmission: capture ? 0 : 0.9,
+    thickness: capture ? 0 : 0.35,
     envMapIntensity: 1.5,
     clearcoat: 1,
     clearcoatRoughness: 0.04,
@@ -629,9 +630,10 @@ export function createGlassMaterial(): THREE.MeshPhysicalMaterial {
 
 export function applyGlassMaterial(material: THREE.MeshPhysicalMaterial, config: ConfigState) {
   const look = TINT_LOOK[config.tint]
-  material.color.set(look.color)
-  material.opacity = look.opacity
-  material.transmission = look.transmission
+  const capture = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('capture') === '1'
+  material.color.set(capture ? '#1b2830' : look.color)
+  material.opacity = capture ? 0.78 : look.opacity
+  material.transmission = capture ? 0 : look.transmission
   material.roughness = config.tint === 'privacy' ? 0.12 : 0.04
   material.needsUpdate = true
 }

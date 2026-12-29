@@ -38,13 +38,14 @@ vec4 steLiverySample(float slot, vec3 worldPos, vec3 worldNrm) {
   float endU = mix(1.0 - n.x, n.x, frontFace);
   float endV = mix(n.y * 0.5, 0.5 + n.y * 0.5, frontFace);
   vec4 ends = steLiveryTex(uLiveryEnds, vec2(endU, endV), slot);
-  vec3 w = abs(N);
-  float flank = smoothstep(0.22, 0.58, abs(N.x));
-  w.x = pow(max(w.x, 0.0001), 3.4) * mix(1.0, 2.6, flank);
-  w.y = pow(max(w.y, 0.0001), 5.2) * step(0.02, N.y);
-  w.z = pow(max(w.z, 0.0001), 4.0);
-  float sumw = max(w.x + w.y + w.z, 0.0001);
-  return (side * w.x + top * w.y + ends * w.z) / sumw;
+  float up = smoothstep(0.38, 0.74, N.y);
+  float face = smoothstep(0.48, 0.82, abs(N.z)) * (1.0 - up);
+  float flank = max(0.0, 1.0 - max(up, face));
+  float wSide = flank + 0.035;
+  float wTop = up + 0.012;
+  float wEnd = face + 0.03;
+  float sumw = max(wSide + wTop + wEnd, 0.0001);
+  return (side * wSide + top * wTop + ends * wEnd) / sumw;
 }
 `
 

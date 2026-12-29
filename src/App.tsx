@@ -1,13 +1,25 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Configurator } from './components/Configurator'
 import { Header } from './components/Header'
 import { LoadingScreen } from './components/LoadingScreen'
 import { ModelSelect } from './components/ModelSelect'
-import { MODEL_URLS, PRESETS, defaultConfig } from './data'
-import type { ConfigState, Lang, ModelId, Screen } from './types'
+import { DESIGN_DEFAULTS, DESIGN_FINISH, MODEL_URLS, PRESETS, defaultConfig } from './data'
+import type { ConfigState, DesignId, Lang, ModelId, Screen } from './types'
 import './index.css'
 
 const MIN_LOAD_MS = 1800
+
+function captureQuery() {
+  const params = new URLSearchParams(window.location.search)
+  if (params.get('capture') !== '1') return null
+  const model = params.get('model')
+  const design = params.get('design')
+  return {
+    model: model === 'c63' || model === 'urus' || model === 'm2' ? model : 'm2',
+    design: design as DesignId | null,
+    panel: params.get('panel') === '1',
+  }
+}
 
 function preloadImage(src: string): Promise<void> {
   return new Promise((resolve) => {
@@ -30,10 +42,16 @@ export default function App() {
   const [progress, setProgress] = useState(0)
   const [panelOpen, setPanelOpen] = useState(true)
   const [sceneReady, setSceneReady] = useState(false)
+  const capture = useMemo(() => captureQuery(), [])
 
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])
+
+  useEffect(() => {
+    if (!capture) return
+    document.documentElement.dataset.capture = '1'
+  }, [capture])
 
   const startLoad = (next: ModelId) => {
     setModel(next)
@@ -41,8 +59,43 @@ export default function App() {
     setProgress(4)
     setSceneReady(false)
     setScreen('loading')
-    setPanelOpen(window.innerWidth > 900)
+    setPanelOpen(capture ? capture.panel : window.innerWidth > 900)
   }
+
+  const booted = useRef(false)
+  useEffect(() => {
+    if (!capture || booted.current) return
+    booted.current = true
+    startLoad(capture.model)
+  }, [capture])
+
+  useEffect(() => {
+    if (!capture || screen !== 'config') return
+    if (capture.design && capture.design !== 'none' && capture.design in DESIGN_DEFAULTS) {
+      const design = capture.design as Exclude<DesignId, 'none'>
+      setConfig((current) => ({
+        ...current,
+        coverage: 'whole',
+        whole: {
+          ...current.whole,
+          paintMode: 'design',
+          design,
+          colors: { ...DESIGN_DEFAULTS[design] },
+          finish: DESIGN_FINISH[design],
+        },
+      }))
+    }
+    setPanelOpen(capture.panel)
+  }, [capture, screen])
+
+  useEffect(() => {
+    if (!capture || screen !== 'config' || !sceneReady) return
+    delete document.documentElement.dataset.captureReady
+    const timer = window.setTimeout(() => {
+      document.documentElement.dataset.captureReady = '1'
+    }, 1600)
+    return () => window.clearTimeout(timer)
+  }, [capture, screen, sceneReady, config])
 
   useEffect(() => {
     if (screen !== 'loading') return
@@ -69,9 +122,10 @@ export default function App() {
       const tick = () => {
         if (cancelled) return
         const elapsed = performance.now() - started
-        const timeProgress = Math.min(96, 78 + (elapsed / MIN_LOAD_MS) * 18)
+        const minLoad = capture ? 200 : MIN_LOAD_MS
+        const timeProgress = Math.min(96, 78 + (elapsed / minLoad) * 18)
         setProgress((current) => Math.max(current, timeProgress))
-        if (elapsed < MIN_LOAD_MS || (!sceneReady && elapsed < 8000)) {
+        if (elapsed < minLoad || (!sceneReady && elapsed < 8000)) {
           window.requestAnimationFrame(tick)
           return
         }

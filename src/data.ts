@@ -57,10 +57,10 @@ export const FINISHES: FinishId[] = ['gloss', 'satin', 'matte', 'metallic', 'chr
 export const DESIGNS: DesignId[] = ['amgF1', 'pandemGeo', 'tiffanyDrift', 'saetta95', 'splitHalf', 'starlight']
 
 export const DESIGN_DEFAULTS: Record<Exclude<DesignId, 'none'>, DesignColors> = {
-  amgF1: { primary: '#4A4E54', secondary: '#72E3C9', accent: '#0B0D10' },
-  pandemGeo: { primary: '#F4F6F9', secondary: '#1A56C6', accent: '#121A44' },
-  tiffanyDrift: { primary: '#969DA8', secondary: '#7BE8CE', accent: '#E8EEF5' },
-  saetta95: { primary: '#C41612', secondary: '#FFD026', accent: '#F57B1E' },
+  amgF1: { primary: '#4C5158', secondary: '#00D2BE', accent: '#0A0C0F' },
+  pandemGeo: { primary: '#F7F8FB', secondary: '#1B4FBF', accent: '#0E1638' },
+  tiffanyDrift: { primary: '#B7BEC8', secondary: '#5FE0D0', accent: '#F4F7FB' },
+  saetta95: { primary: '#D01218', secondary: '#FFD24A', accent: '#FF7A1A' },
   splitHalf: { primary: '#111114', secondary: '#c8102e', accent: '#e7eef2' },
   starlight: { primary: '#070914', secondary: '#dce7ff', accent: '#7a5cff' },
 }

@@ -24,7 +24,7 @@ export function classifyPart(meshName: string, materialName: string, object: Obj
   const hay = `${mesh} ${mat}`
 
   if (hay.includes('red_glass')) {
-    return 'glass'
+    return 'keep'
   }
   if (hay.includes('light_glass') || hay.includes('lightemissive') || hay.includes('lighta_') || hay.includes('lights1')) {
     return 'keep'

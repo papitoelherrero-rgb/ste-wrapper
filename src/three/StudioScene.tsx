@@ -22,14 +22,19 @@ const VIEWS: Record<CameraView, { pos: [number, number, number]; target: [number
   roof: { pos: [0.12, 8.6, 1.6], target: [0, 0.4, 0] },
 }
 
+export function isCaptureMode() {
+  return typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('capture') === '1'
+}
+
 function framing(frame: StudioFrame, aspect: number) {
   if (frame === 'full') {
-    const pull = aspect < 0.5 ? 1.05 : aspect < 0.62 ? 1.02 : aspect < 0.82 ? 1.08 : 1.12
-    return { pull, fov: 33, extraY: 0.06, targetY: -0.2 }
+    const portrait = aspect < 0.72
+    const pull = portrait ? (aspect < 0.5 ? 1.38 : 1.28) : aspect < 0.9 ? 1.12 : 1.16
+    return { pull, fov: portrait ? 38 : 34, extraY: portrait ? 0.08 : 0.05, targetY: portrait ? -0.22 : -0.12 }
   }
   if (frame === 'half') {
-    const pull = aspect < 0.78 ? 0.92 : aspect < 1.05 ? 0.84 : 0.8
-    return { pull, fov: 30, extraY: 0.04, targetY: -0.02 }
+    const pull = aspect < 0.78 ? 1.18 : aspect < 1.05 ? 1.02 : 0.92
+    return { pull, fov: 34, extraY: 0.06, targetY: -0.04 }
   }
   const pull = aspect < 1.15 ? 1.55 : aspect < 1.45 ? 1.22 : 1
   return { pull, fov: 34, extraY: 0, targetY: 0 }
@@ -145,28 +150,47 @@ function CameraRig({
   return null
 }
 
-function Showroom() {
+function CapturePump({ active }: { active: boolean }) {
+  const invalidate = useThree((state) => state.invalidate)
+  useEffect(() => {
+    if (!active) return
+    let frames = 0
+    const id = window.setInterval(() => {
+      invalidate()
+      frames += 1
+      if (frames > 90) window.clearInterval(id)
+    }, 40)
+    return () => window.clearInterval(id)
+  }, [active, invalidate])
+  return null
+}
+
+function Showroom({ capture }: { capture: boolean }) {
+  const shadowSize = capture ? 512 : 2048
+  const noEnv = capture
   return (
     <>
       <color attach="background" args={['#050505']} />
       <fog attach="fog" args={['#050505', 12, 26]} />
-      <ambientLight intensity={0.22} />
+      <ambientLight intensity={capture ? 0.55 : 0.22} />
       <directionalLight
-        castShadow
+        castShadow={!capture}
         position={[4.8, 7.4, 3.2]}
-        intensity={1.85}
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        intensity={capture ? 2.3 : 1.85}
+        shadow-mapSize-width={shadowSize}
+        shadow-mapSize-height={shadowSize}
       />
       <directionalLight position={[-5.2, 3.2, -2.2]} intensity={0.5} color="#cfefff" />
       <spotLight position={[0, 7.2, 0.4]} intensity={1.25} angle={0.72} penumbra={0.65} color="#ffffff" />
-      <Environment resolution={256} environmentIntensity={1.2}>
-        <Lightformer form="rect" intensity={5.4} position={[0, 6.2, 0]} scale={[11, 1.5, 1]} rotation-x={Math.PI / 2} />
-        <Lightformer form="rect" intensity={2.6} position={[6.2, 2.3, 1]} scale={[1.2, 5.2, 1]} color="#f4f7ff" />
-        <Lightformer form="rect" intensity={1.9} position={[-6.2, 2.1, -1]} scale={[1.2, 5.2, 1]} color="#d5f6ff" />
-        <Lightformer form="rect" intensity={0.42} position={[0, 2.5, -7.2]} scale={[8.4, 1.2, 1]} color="#f4f1ea" />
-        <Lightformer form="ring" intensity={0.85} position={[0, 1.25, 6.2]} scale={3.2} color="#00D9EA" />
-      </Environment>
+      {!noEnv && (
+        <Environment resolution={capture ? 64 : 256} environmentIntensity={1.2}>
+          <Lightformer form="rect" intensity={5.4} position={[0, 6.2, 0]} scale={[11, 1.5, 1]} rotation-x={Math.PI / 2} />
+          <Lightformer form="rect" intensity={2.6} position={[6.2, 2.3, 1]} scale={[1.2, 5.2, 1]} color="#f4f7ff" />
+          <Lightformer form="rect" intensity={1.9} position={[-6.2, 2.1, -1]} scale={[1.2, 5.2, 1]} color="#d5f6ff" />
+          <Lightformer form="rect" intensity={0.42} position={[0, 2.5, -7.2]} scale={[8.4, 1.2, 1]} color="#f4f1ea" />
+          <Lightformer form="ring" intensity={0.85} position={[0, 1.25, 6.2]} scale={3.2} color="#00D9EA" />
+        </Environment>
+      )}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <circleGeometry args={[16, 80]} />
         <meshStandardMaterial color="#0b0b0d" metalness={0.78} roughness={0.28} envMapIntensity={1.1} />
@@ -175,7 +199,7 @@ function Showroom() {
         <ringGeometry args={[2.85, 2.92, 80]} />
         <meshBasicMaterial color="#00D9EA" transparent opacity={0.28} />
       </mesh>
-      <ContactShadows position={[0, 0.012, 0]} opacity={0.58} scale={13} blur={2.4} far={4.8} />
+      {!capture && <ContactShadows position={[0, 0.012, 0]} opacity={0.58} scale={13} blur={2.4} far={4.8} />}
     </>
   )
 }
@@ -193,25 +217,28 @@ export function StudioScene({
   frame: StudioFrame
   onReady?: () => void
 }) {
+  const capture = isCaptureMode()
   return (
     <Canvas
-      shadows
-      dpr={[1, 1.6]}
+      frameloop={capture ? 'demand' : 'always'}
+      shadows={!capture}
+      dpr={capture ? 1 : [1, 1.6]}
       camera={{ position: [5.4, 1.85, 5.8], fov: 34, near: 0.1, far: 60 }}
-      gl={{ antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
+      gl={{ antialias: !capture, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
       style={{ touchAction: 'none', width: '100%', height: '100%' }}
       onCreated={({ gl }) => {
         gl.domElement.style.touchAction = 'none'
         onReady?.()
       }}
     >
-      <Showroom />
+      <CapturePump active={capture} />
+      <Showroom capture={capture} />
       <Suspense fallback={null}>
         <CarModel config={config} />
       </Suspense>
       <OrbitControls
         makeDefault
-        enableDamping
+        enableDamping={!capture}
         dampingFactor={0.08}
         enablePan={false}
         minDistance={2.15}

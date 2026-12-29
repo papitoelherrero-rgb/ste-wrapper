@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
 import { whatsappUrl } from '../quote'
-import { StudioScene, type StudioFrame } from '../three/StudioScene'
+import { StudioScene, isCaptureMode, type StudioFrame } from '../three/StudioScene'
 import type { CameraView, ConfigState, Lang } from '../types'
 import { SidePanel } from './SidePanel'
+
+function captureView(): CameraView {
+  if (!isCaptureMode()) return 'threeQuarter'
+  const view = new URLSearchParams(window.location.search).get('view')
+  if (view === 'front' || view === 'side' || view === 'rear' || view === 'roof' || view === 'threeQuarter') return view
+  return 'threeQuarter'
+}
 
 const VIEWS: CameraView[] = ['threeQuarter', 'front', 'side', 'rear', 'roof']
 
@@ -42,7 +49,7 @@ export function Configurator({
   const copy = t(lang)
   const mobile = useMobileLayout()
   const viewportRef = useRef<HTMLDivElement>(null)
-  const [view, setView] = useState<CameraView>('threeQuarter')
+  const [view, setView] = useState<CameraView>(() => captureView())
   const [viewNonce, setViewNonce] = useState(0)
   const frame: StudioFrame = mobile ? (panelOpen ? 'half' : 'full') : 'desktop'
   const editorOpen = mobile && panelOpen
@@ -54,8 +61,10 @@ export function Configurator({
       viewport.style.height = ''
       return
     }
-    const from = viewport.getBoundingClientRect().height || window.innerHeight
-    const to = editorOpen ? Math.round(window.innerHeight * 0.51) : window.innerHeight
+    const screen = viewport.closest('.config-screen')
+    const full = screen?.clientHeight || window.innerHeight
+    const from = viewport.getBoundingClientRect().height || full
+    const to = editorOpen ? Math.round(full * 0.51) : full
     const started = performance.now()
     let raf = 0
     const tick = (now: number) => {
