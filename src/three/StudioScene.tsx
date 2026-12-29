@@ -15,35 +15,36 @@ interface OrbitControlsImpl {
 }
 
 const VIEWS: Record<CameraView, { pos: [number, number, number]; target: [number, number, number] }> = {
-  threeQuarter: { pos: [5.4, 1.85, 5.8], target: [0, 0.62, 0] },
-  front: { pos: [0.05, 1.22, 6.4], target: [0, 0.58, 0.2] },
-  side: { pos: [7.1, 1.28, 0.15], target: [0, 0.58, 0] },
-  rear: { pos: [-0.12, 1.28, -6.4], target: [0, 0.6, -0.15] },
-  roof: { pos: [0.12, 8.6, 1.6], target: [0, 0.4, 0] },
+  threeQuarter: { pos: [5.55, 1.82, 5.95], target: [0, 0.6, 0] },
+  front: { pos: [0.04, 1.24, 7.35], target: [0, 0.56, 0.08] },
+  side: { pos: [8.55, 1.32, 0.02], target: [0, 0.56, 0] },
+  rear: { pos: [-0.08, 1.3, -7.35], target: [0, 0.58, -0.08] },
+  roof: { pos: [0.08, 8.9, 0.35], target: [0, 0.38, 0] },
 }
 
 export function isCaptureMode() {
   return typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('capture') === '1'
 }
 
-function framing(frame: StudioFrame, aspect: number) {
+function framing(frame: StudioFrame, aspect: number, view: CameraView) {
+  const viewPull = view === 'side' ? 1.08 : view === 'front' || view === 'rear' ? 1.04 : view === 'roof' ? 1.02 : 1
   if (frame === 'full') {
-    if (aspect < 0.55) return { pull: 1.12, fov: 42, extraY: 0.16, targetY: -0.08 }
-    if (aspect < 0.78) return { pull: 1.16, fov: 42, extraY: 0.1, targetY: -0.04 }
-    return { pull: aspect < 0.95 ? 1.08 : 1.0, fov: 35, extraY: 0.04, targetY: -0.02 }
+    if (aspect < 0.55) return { pull: 1.34 * viewPull, fov: 46, extraY: 0.2, targetY: -0.1 }
+    if (aspect < 0.78) return { pull: 1.28 * viewPull, fov: 44, extraY: 0.12, targetY: -0.06 }
+    return { pull: (aspect < 0.95 ? 1.1 : 1.02) * viewPull, fov: 36, extraY: 0.05, targetY: -0.03 }
   }
   if (frame === 'half') {
-    if (aspect < 1.05) return { pull: 1.06, fov: 38, extraY: 0.08, targetY: -0.03 }
-    return { pull: 0.98, fov: 34, extraY: 0.02, targetY: 0.0 }
+    if (aspect < 1.05) return { pull: 1.12 * viewPull, fov: 40, extraY: 0.1, targetY: -0.04 }
+    return { pull: 1.0 * viewPull, fov: 34, extraY: 0.02, targetY: 0.0 }
   }
-  const pull = aspect < 0.95 ? 1.12 : aspect < 1.25 ? 1.0 : aspect < 1.55 ? 0.94 : 0.9
-  return { pull, fov: 34, extraY: 0.02, targetY: 0.02 }
+  const pull = aspect < 0.95 ? 1.16 : aspect < 1.25 ? 1.04 : aspect < 1.55 ? 0.98 : 0.94
+  return { pull: pull * viewPull, fov: 34, extraY: 0.03, targetY: 0.0 }
 }
 
 function shotPose(view: CameraView, model: ModelId, frame: StudioFrame, aspect: number) {
   const lift = model === 'urus' ? 0.22 : 0
   const preset = VIEWS[view]
-  const shot = framing(frame, aspect)
+  const shot = framing(frame, aspect, view)
   return {
     position: new THREE.Vector3(
       preset.pos[0] * shot.pull,
