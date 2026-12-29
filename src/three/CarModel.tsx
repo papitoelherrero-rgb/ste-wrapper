@@ -222,7 +222,7 @@ export function CarModel({ config }: { config: ConfigState }) {
     if (prepared.mirrorTrim) {
       applyTrimMaterial(prepared.mirrorTrim, config.dechrome)
     }
-    if (prepared.rim) applyRimMaterial(prepared.rim as THREE.MeshPhysicalMaterial, config, prepared.box)
+    if (prepared.rim) applyRimMaterial(prepared.rim as THREE.MeshPhysicalMaterial, config, prepared.liveryBox)
     if (prepared.caliper) applyCaliperMaterial(prepared.caliper as THREE.MeshPhysicalMaterial, config)
   }, [prepared, config])
 

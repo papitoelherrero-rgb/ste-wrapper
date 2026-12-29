@@ -23,7 +23,15 @@ const bufferCache = new Map<string, LiveryBuffers>()
 let placeholder: LiveryTextures | null = null
 let gpu: { key: string; textures: LiveryTextures } | null = null
 
-function aspectFor(model: ModelId): LiveryAspect {
+function aspectFor(model: ModelId, box?: THREE.Box3): LiveryAspect {
+  if (box && !box.isEmpty()) {
+    const size = box.getSize(new THREE.Vector3())
+    return {
+      side: size.z / Math.max(size.y, 0.0001),
+      top: size.z / Math.max(size.x, 0.0001),
+      ends: size.x / Math.max(size.y, 0.0001),
+    }
+  }
   const spec = MODELS[model]
   return {
     side: spec.length / spec.height,
@@ -32,8 +40,12 @@ function aspectFor(model: ModelId): LiveryAspect {
   }
 }
 
-function colorKey(design: LiveryId, colors: DesignColors, model: ModelId): string {
-  return `${model}|${design}|${colors.primary}|${colors.secondary}|${colors.accent}`
+function aspectKey(aspect: LiveryAspect): string {
+  return `${aspect.side.toFixed(3)}:${aspect.top.toFixed(3)}:${aspect.ends.toFixed(3)}`
+}
+
+function colorKey(design: LiveryId, colors: DesignColors, model: ModelId, aspect: LiveryAspect): string {
+  return `${model}|${design}|${colors.primary}|${colors.secondary}|${colors.accent}|${aspectKey(aspect)}`
 }
 
 function makeArray(data: Uint8Array, depth: number): THREE.DataArrayTexture {
@@ -71,11 +83,10 @@ function getPlaceholder(): LiveryTextures {
   return placeholder
 }
 
-function buffersFor(design: LiveryId, colors: DesignColors, model: ModelId): LiveryBuffers {
-  const key = colorKey(design, colors, model)
+function buffersFor(design: LiveryId, colors: DesignColors, model: ModelId, aspect: LiveryAspect): LiveryBuffers {
+  const key = colorKey(design, colors, model, aspect)
   const hit = bufferCache.get(key)
   if (hit) return hit
-  const aspect = aspectFor(model)
   const value = {
     side: renderLiveryProjection(design, 'side', colors, LIVERY_SIZE, aspect),
     top: renderLiveryProjection(design, 'top', colors, LIVERY_SIZE, aspect),
@@ -93,16 +104,17 @@ function disposeGpu() {
   gpu = null
 }
 
-export function ensureLiveries(config: ConfigState): {
+export function ensureLiveries(config: ConfigState, box?: THREE.Box3): {
   textures: LiveryTextures
   slotFor: (surface: SurfaceSpec) => number
 } {
+  const aspect = aspectFor(config.model, box)
   const unique: { key: string; design: LiveryId; colors: DesignColors }[] = []
   const slotOf = new Map<string, number>()
 
   const consider = (surface: SurfaceSpec) => {
     if (surface.paintMode !== 'design' || !isLiveryDesign(surface.design)) return
-    const key = colorKey(surface.design, surface.colors, config.model)
+    const key = colorKey(surface.design, surface.colors, config.model, aspect)
     if (slotOf.has(key) || unique.length >= MAX_LAYERS) return
     slotOf.set(key, unique.length)
     unique.push({ key, design: surface.design, colors: surface.colors })
@@ -115,7 +127,7 @@ export function ensureLiveries(config: ConfigState): {
 
   const slotFor = (surface: SurfaceSpec) => {
     if (surface.paintMode !== 'design' || !isLiveryDesign(surface.design)) return -1
-    return slotOf.get(colorKey(surface.design, surface.colors, config.model)) ?? -1
+    return slotOf.get(colorKey(surface.design, surface.colors, config.model, aspect)) ?? -1
   }
 
   if (unique.length === 0) {
@@ -131,7 +143,7 @@ export function ensureLiveries(config: ConfigState): {
     const top = new Uint8Array(bytes)
     const ends = new Uint8Array(bytes)
     unique.forEach((item, layer) => {
-      const buf = buffersFor(item.design, item.colors, config.model)
+      const buf = buffersFor(item.design, item.colors, config.model, aspect)
       const offset = layer * LIVERY_SIZE * LIVERY_SIZE * 4
       side.set(buf.side, offset)
       top.set(buf.top, offset)

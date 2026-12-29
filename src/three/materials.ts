@@ -382,7 +382,7 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
 export function createForcedPaintMaterial(zone: number): THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } } {
   const material = createPaintMaterial()
   material.userData.uniforms.uForceZone.value = zone
-  material.customProgramCacheKey = () => `ste-paint-zones-v20-force-${zone}`
+  material.customProgramCacheKey = () => `ste-paint-zones-v21-force-${zone}`
   return material
 }
 
@@ -400,7 +400,7 @@ export function createPaintMaterial(): THREE.MeshPhysicalMaterial & { userData: 
     clearcoatRoughness: 0.06,
     envMapIntensity: 1.15,
   }) as THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } }
-  bindPaintShader(material, uniforms, 'ste-paint-zones-v20')
+  bindPaintShader(material, uniforms, 'ste-paint-zones-v21')
   return material
 }
 
@@ -589,7 +589,7 @@ export function applyPaintMaterial(
   uniforms.uHighlightMask.value = highlightMask(config.selectedZones)
   uniforms.uForceZone.value = -1
 
-  const liveries = ensureLiveries(config)
+  const liveries = ensureLiveries(config, liveryBox)
   uniforms.uLiverySide.value = liveries.textures.side
   uniforms.uLiveryTop.value = liveries.textures.top
   uniforms.uLiveryEnds.value = liveries.textures.ends
@@ -800,7 +800,7 @@ export function applyRimMaterial(material: THREE.MeshPhysicalMaterial, config: C
   uniforms.uBoxMax.value.copy(box.max)
   uniforms.uLiveryMin.value.copy(box.min)
   uniforms.uLiveryMax.value.copy(box.max)
-  const liveries = ensureLiveries(config)
+  const liveries = ensureLiveries(config, box)
   uniforms.uLiverySide.value = liveries.textures.side
   uniforms.uLiveryTop.value = liveries.textures.top
   uniforms.uLiveryEnds.value = liveries.textures.ends

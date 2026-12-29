@@ -161,13 +161,13 @@ function CapturePump({ active }: { active: boolean }) {
   const invalidate = useThree((state) => state.invalidate)
   useEffect(() => {
     if (!active) return
-    let frames = 0
-    const id = window.setInterval(() => {
-      invalidate()
-      frames += 1
-      if (frames > 90) window.clearInterval(id)
-    }, 40)
-    return () => window.clearInterval(id)
+    const id = window.setInterval(() => invalidate(), 40)
+    const onResize = () => invalidate()
+    window.addEventListener('resize', onResize)
+    return () => {
+      window.clearInterval(id)
+      window.removeEventListener('resize', onResize)
+    }
   }, [active, invalidate])
   return null
 }

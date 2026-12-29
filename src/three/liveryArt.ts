@@ -368,7 +368,7 @@ function paintAmg(board: Board, view: LiveryView, colors: DesignColors) {
     rear.lineTo(sx(board, -0.02), sy(board, 0.88))
     rear.closePath()
     fillPath(board, rear, black, TAG.gloss)
-    paintStars(board, rear, star, sx(board, 0.3), sy(board, 0.7), 4, 4, S * 0.072, S * 0.028)
+    paintStars(board, rear, star, sx(board, 0.28), sy(board, 0.68), 3, 3, S * 0.1, S * 0.046)
 
     const roofRail = new Path2D()
     roofRail.moveTo(sx(board, 0.62), sy(board, 0.76))
@@ -396,9 +396,9 @@ function paintAmg(board: Board, view: LiveryView, colors: DesignColors) {
       strokePath(board, ring, ink, TAG.gloss, Math.max(1.8, r * 0.16))
       fillPath(board, starPath(sx(board, z), sy(board, y), r * 0.9, board.stretchX), ink, TAG.gloss)
     }
-    starOnMint(0.18, 0.63, S * 0.034)
-    starOnMint(0.12, 0.71, S * 0.032)
-    starOnMint(0.055, 0.79, S * 0.03)
+    starOnMint(0.18, 0.63, S * 0.042)
+    starOnMint(0.12, 0.71, S * 0.04)
+    starOnMint(0.055, 0.79, S * 0.038)
 
     const blade = new Path2D()
     blade.moveTo(sx(board, 1.02), sy(board, 0.42))
@@ -428,7 +428,7 @@ function paintAmg(board: Board, view: LiveryView, colors: DesignColors) {
       [0.08, 0.22],
     ])
     fillPath(board, tail, black, TAG.gloss)
-    paintStars(board, tail, star, tx(board, 0.2), ty(board, 0.145), 4, 2, S * 0.2, S * 0.028)
+    paintStars(board, tail, star, tx(board, 0.18), ty(board, 0.15), 4, 2, S * 0.2, S * 0.042)
 
     const hood = new Path2D()
     hood.moveTo(tx(board, 0.18), ty(board, 0.56))
@@ -490,7 +490,7 @@ function paintAmg(board: Board, view: LiveryView, colors: DesignColors) {
 
   const rearFace = new Path2D()
   rearFace.rect(S * 0.08, S * 0.54, S * 0.84, S * 0.4)
-    paintStars(board, rearFace, star, ex(board, 0.18), eyRear(board, 0.74), 4, 3, S * 0.18, S * 0.042)
+    paintStars(board, rearFace, star, ex(board, 0.16), eyRear(board, 0.76), 4, 3, S * 0.2, S * 0.05)
 
   const corner = (side: 1 | -1) =>
     endPoly(
