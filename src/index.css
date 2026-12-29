@@ -554,7 +554,11 @@ button { cursor: pointer; }
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     padding: 0;
-    bottom: 8px;
+    bottom: 14px;
+  }
+  .config-screen.editor-open .view-pills button {
+    padding: 5px 8px;
+    font-size: 10px;
   }
   .view-pills { justify-content: center; gap: 6px; }
   .view-pills button { padding: 6px 9px; font-size: 11px; }
@@ -629,7 +633,7 @@ button { cursor: pointer; }
   }
   .drawer-title {
     font-family: Montserrat, sans-serif;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     font-size: 12px;
   }

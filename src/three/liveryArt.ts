@@ -368,7 +368,7 @@ function paintAmg(board: Board, view: LiveryView, colors: DesignColors) {
     rear.lineTo(sx(board, -0.02), sy(board, 0.88))
     rear.closePath()
     fillPath(board, rear, black, TAG.gloss)
-    paintStars(board, rear, star, sx(board, 0.33), sy(board, 0.74), 5, 6, S * 0.054, S * 0.038)
+    paintStars(board, rear, star, sx(board, 0.3), sy(board, 0.7), 4, 4, S * 0.072, S * 0.028)
 
     const roofRail = new Path2D()
     roofRail.moveTo(sx(board, 0.62), sy(board, 0.76))
@@ -428,7 +428,7 @@ function paintAmg(board: Board, view: LiveryView, colors: DesignColors) {
       [0.08, 0.22],
     ])
     fillPath(board, tail, black, TAG.gloss)
-    paintStars(board, tail, star, tx(board, 0.16), ty(board, 0.16), 6, 3, S * 0.12, S * 0.046)
+    paintStars(board, tail, star, tx(board, 0.2), ty(board, 0.145), 4, 2, S * 0.2, S * 0.028)
 
     const hood = new Path2D()
     hood.moveTo(tx(board, 0.18), ty(board, 0.56))
@@ -490,7 +490,7 @@ function paintAmg(board: Board, view: LiveryView, colors: DesignColors) {
 
   const rearFace = new Path2D()
   rearFace.rect(S * 0.08, S * 0.54, S * 0.84, S * 0.4)
-  paintStars(board, rearFace, star, ex(board, 0.16), eyRear(board, 0.78), 5, 4, S * 0.14, S * 0.048)
+    paintStars(board, rearFace, star, ex(board, 0.18), eyRear(board, 0.74), 4, 3, S * 0.18, S * 0.042)
 
   const corner = (side: 1 | -1) =>
     endPoly(
@@ -666,7 +666,7 @@ function paintTiffany(board: Board, view: LiveryView, colors: DesignColors) {
     highlight.closePath()
     fillPath(board, highlight, chrome, TAG.chrome)
 
-    const kata = `800 ${Math.round(S * 0.145)}px "Noto Sans JP", "Droid Sans Fallback", sans-serif`
+    const kata = `800 ${Math.round(S * 0.19)}px "Noto Sans JP", "Droid Sans Fallback", sans-serif`
     withAspect(board, sx(board, 0.5), sy(board, 0.54), (ctx) => {
       ctx.rotate(-0.08)
       ctx.lineWidth = Math.max(8, S * 0.018)
@@ -692,12 +692,12 @@ function paintTiffany(board: Board, view: LiveryView, colors: DesignColors) {
     const hoodFlame = (side: 1 | -1) => {
       const path = new Path2D()
       const x = (v: number) => tx(board, 0.5 + side * v)
-      path.moveTo(x(0.05), ty(board, 0.54))
-      path.bezierCurveTo(x(0.16), ty(board, 0.6), x(0.07), ty(board, 0.68), x(0.2), ty(board, 0.76))
-      path.bezierCurveTo(x(0.08), ty(board, 0.84), x(0.14), ty(board, 0.92), x(0.035), ty(board, 0.998))
-      path.lineTo(x(0.012), ty(board, 0.955))
-      path.bezierCurveTo(x(0.09), ty(board, 0.9), x(0.03), ty(board, 0.82), x(0.12), ty(board, 0.74))
-      path.bezierCurveTo(x(0.03), ty(board, 0.68), x(0.09), ty(board, 0.6), x(0.025), ty(board, 0.54))
+      path.moveTo(x(0.07), ty(board, 0.54))
+      path.bezierCurveTo(x(0.22), ty(board, 0.6), x(0.1), ty(board, 0.68), x(0.26), ty(board, 0.76))
+      path.bezierCurveTo(x(0.12), ty(board, 0.84), x(0.18), ty(board, 0.92), x(0.05), ty(board, 0.998))
+      path.lineTo(x(0.016), ty(board, 0.955))
+      path.bezierCurveTo(x(0.12), ty(board, 0.9), x(0.045), ty(board, 0.82), x(0.16), ty(board, 0.74))
+      path.bezierCurveTo(x(0.04), ty(board, 0.68), x(0.12), ty(board, 0.6), x(0.035), ty(board, 0.54))
       path.closePath()
       return path
     }
@@ -858,7 +858,7 @@ function paintSaetta(board: Board, view: LiveryView, colors: DesignColors) {
     hood.bezierCurveTo(tx(board, 0.58), ty(board, 0.66), tx(board, 0.42), ty(board, 0.66), tx(board, 0.28), ty(board, 0.56))
     hood.closePath()
     carbonPanel(board, hood, carbon)
-    drawCrest(board, tx(board, 0.5), ty(board, 0.8), S * 0.145, S * 0.132, gold, red)
+    drawCrest(board, tx(board, 0.5), ty(board, 0.8), S * 0.175, S * 0.15, gold, red)
 
     const bolt = topPoly(board, [
       [0.18, 0.58],

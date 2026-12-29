@@ -29,8 +29,8 @@ export function isCaptureMode() {
 function framing(frame: StudioFrame, aspect: number, view: CameraView) {
   const viewPull = view === 'side' ? 1.03 : view === 'front' || view === 'rear' ? 1.02 : view === 'roof' ? 1.0 : 1
   if (frame === 'full') {
-    if (aspect < 0.55) return { pull: 1.3 * viewPull, fov: 46, extraY: 0.2, targetY: -0.1, shiftX: 0 }
-    if (aspect < 0.78) return { pull: 1.26 * viewPull, fov: 44, extraY: 0.12, targetY: -0.06, shiftX: 0 }
+    if (aspect < 0.55) return { pull: 1.28 * viewPull, fov: 45, extraY: 0.16, targetY: -0.08, shiftX: 0 }
+    if (aspect < 0.78) return { pull: 1.24 * viewPull, fov: 43, extraY: 0.1, targetY: -0.05, shiftX: 0 }
     return { pull: (aspect < 0.95 ? 1.02 : 0.94) * viewPull, fov: 34, extraY: 0.03, targetY: -0.02, shiftX: 0 }
   }
   if (frame === 'half') {
