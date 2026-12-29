@@ -491,10 +491,6 @@ function paintAmg(board: Board, view: LiveryView, colors: DesignColors) {
   strokePath(board, cheek(1), mintHi, TAG.chrome, Math.max(2, S * 0.0024))
   strokePath(board, cheek(-1), mintHi, TAG.chrome, Math.max(2, S * 0.0024))
 
-  const rocker = new Path2D()
-  rocker.rect(0, eyFront(board, 0.2), S, eyFront(board, 0.12) - eyFront(board, 0.2))
-  fillPath(board, rocker, mint, TAG.chrome)
-
   const rearFace = new Path2D()
   rearFace.rect(S * 0.08, S * 0.54, S * 0.84, S * 0.4)
     paintStars(board, rearFace, star, ex(board, 0.14), eyRear(board, 0.78), 5, 3, S * 0.16, S * 0.046)
@@ -587,11 +583,11 @@ function paintPandem(board: Board, view: LiveryView, colors: DesignColors) {
     { pts: [[0.5, 0.98], [0.14, 0.7], [0.28, 0.58], [0.5, 0.8], [0.72, 0.58], [0.86, 0.7]], color: navy },
     { pts: [[0.5, 0.8], [0.06, 0.52], [0.2, 0.4], [0.5, 0.64], [0.8, 0.4], [0.94, 0.52]], color: royal },
     { pts: [[0.5, 0.6], [0.0, 0.32], [0.16, 0.2], [0.5, 0.44], [0.84, 0.2], [1.0, 0.32]], color: ice },
-    { pts: [[0.08, 0.42], [-0.02, 0.22], [0.12, 0.12], [0.26, 0.32]], color: navy },
-    { pts: [[0.92, 0.42], [1.02, 0.22], [0.88, 0.12], [0.74, 0.32]], color: navy },
-    { pts: [[0.22, 0.24], [0.04, 0.06], [0.2, 0.0], [0.38, 0.16]], color: royal },
-    { pts: [[0.78, 0.24], [0.96, 0.06], [0.8, 0.0], [0.62, 0.16]], color: royal },
-    { pts: [[0.5, 0.22], [0.32, 0.04], [0.5, 0.0], [0.68, 0.04]], color: navy },
+    { pts: [[0.06, 0.38], [-0.02, 0.16], [0.16, 0.08], [0.28, 0.28]], color: navy },
+    { pts: [[0.94, 0.38], [1.02, 0.16], [0.84, 0.08], [0.72, 0.28]], color: navy },
+    { pts: [[0.18, 0.2], [0.02, 0.02], [0.22, 0.0], [0.36, 0.14]], color: royal },
+    { pts: [[0.82, 0.2], [0.98, 0.02], [0.78, 0.0], [0.64, 0.14]], color: royal },
+    { pts: [[0.5, 0.18], [0.34, 0.02], [0.5, 0.0], [0.66, 0.02]], color: navy },
   ]
   for (const shape of front) paintShard(board, endPoly(board, shape.pts, false), shape.color, white)
 
@@ -766,17 +762,6 @@ function paintTiffany(board: Board, view: LiveryView, colors: DesignColors) {
   fillPath(board, cheek(-1), mint, TAG.chrome)
   strokePath(board, cheek(1), chrome, TAG.chrome, Math.max(2, S * 0.0034))
   strokePath(board, cheek(-1), chrome, TAG.chrome, Math.max(2, S * 0.0034))
-
-  withAspect(board, ex(board, 0.5), eyFront(board, 0.16), (ctx) => {
-    ctx.font = `800 ${S * 0.07}px Montserrat, sans-serif`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.lineWidth = Math.max(6, S * 0.012)
-    ctx.strokeStyle = ctx === board.ctx ? shadow : tagFill(TAG.gloss)
-    ctx.fillStyle = ctx === board.ctx ? mint : tagFill(TAG.chrome)
-    if (ctx === board.ctx) ctx.strokeText('DRIFT', 0, 0)
-    ctx.fillText('DRIFT', 0, 0)
-  })
 
   const rearSlash = (side: 1 | -1) =>
     endPoly(

@@ -29,7 +29,7 @@ export function isCaptureMode() {
 
 function framing(frame: StudioFrame, aspect: number) {
   if (frame === 'full') {
-    if (aspect < 0.55) return { fov: 46, margin: 0.97, extraY: 0.04, targetY: 0.02 }
+    if (aspect < 0.55) return { fov: 46, margin: 1.06, extraY: 0.04, targetY: 0.02 }
     if (aspect < 0.78) return { fov: 40, margin: 1.02, extraY: 0.03, targetY: 0.01 }
     return { fov: 34, margin: 1.1, extraY: 0.02, targetY: 0 }
   }
