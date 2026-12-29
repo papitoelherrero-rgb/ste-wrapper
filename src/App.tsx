@@ -93,7 +93,7 @@ export default function App() {
     delete document.documentElement.dataset.captureReady
     const timer = window.setTimeout(() => {
       document.documentElement.dataset.captureReady = '1'
-    }, 1600)
+    }, 2400)
     return () => window.clearTimeout(timer)
   }, [capture, screen, sceneReady, config])
 

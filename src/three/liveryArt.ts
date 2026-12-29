@@ -478,16 +478,22 @@ function paintAmg(board: Board, view: LiveryView, colors: DesignColors) {
   const cheek = (side: 1 | -1) => {
     const path = new Path2D()
     const x = (v: number) => ex(board, 0.5 + side * v)
-    path.moveTo(x(0.46), eyFront(board, 0.12))
-    path.lineTo(x(0.36), eyFront(board, 0.14))
-    path.bezierCurveTo(x(0.32), eyFront(board, 0.2), x(0.3), eyFront(board, 0.26), x(0.26), eyFront(board, 0.32))
-    path.lineTo(x(0.32), eyFront(board, 0.3))
-    path.bezierCurveTo(x(0.36), eyFront(board, 0.22), x(0.4), eyFront(board, 0.16), x(0.46), eyFront(board, 0.12))
+    path.moveTo(x(0.48), eyFront(board, 0.1))
+    path.lineTo(x(0.34), eyFront(board, 0.12))
+    path.bezierCurveTo(x(0.28), eyFront(board, 0.2), x(0.24), eyFront(board, 0.28), x(0.2), eyFront(board, 0.36))
+    path.lineTo(x(0.28), eyFront(board, 0.34))
+    path.bezierCurveTo(x(0.32), eyFront(board, 0.24), x(0.38), eyFront(board, 0.16), x(0.46), eyFront(board, 0.12))
     path.closePath()
     return path
   }
   fillPath(board, cheek(1), mint, TAG.chrome)
   fillPath(board, cheek(-1), mint, TAG.chrome)
+  strokePath(board, cheek(1), mintHi, TAG.chrome, Math.max(2, S * 0.0024))
+  strokePath(board, cheek(-1), mintHi, TAG.chrome, Math.max(2, S * 0.0024))
+
+  const rocker = new Path2D()
+  rocker.rect(0, eyFront(board, 0.2), S, eyFront(board, 0.12) - eyFront(board, 0.2))
+  fillPath(board, rocker, mint, TAG.chrome)
 
   const rearFace = new Path2D()
   rearFace.rect(S * 0.08, S * 0.54, S * 0.84, S * 0.4)
@@ -578,33 +584,25 @@ function paintPandem(board: Board, view: LiveryView, colors: DesignColors) {
   }
 
   const front: { pts: [number, number][]; color: string }[] = [
-    { pts: [[0.5, 0.96], [0.16, 0.7], [0.28, 0.6], [0.5, 0.8], [0.72, 0.6], [0.84, 0.7]], color: navy },
-    { pts: [[0.5, 0.78], [0.08, 0.52], [0.2, 0.42], [0.5, 0.64], [0.8, 0.42], [0.92, 0.52]], color: royal },
-    { pts: [[0.5, 0.58], [0.02, 0.32], [0.14, 0.22], [0.5, 0.44], [0.86, 0.22], [0.98, 0.32]], color: ice },
-    { pts: [[0.1, 0.46], [-0.02, 0.26], [0.1, 0.16], [0.26, 0.36]], color: navy },
-    { pts: [[0.9, 0.46], [1.02, 0.26], [0.9, 0.16], [0.74, 0.36]], color: navy },
-    { pts: [[0.28, 0.28], [0.08, 0.1], [0.22, 0.02], [0.42, 0.2]], color: royal },
-    { pts: [[0.72, 0.28], [0.92, 0.1], [0.78, 0.02], [0.58, 0.2]], color: royal },
-    { pts: [[0.5, 0.26], [0.3, 0.08], [0.5, 0.0], [0.7, 0.08]], color: navy },
-    { pts: [[0.08, 0.18], [-0.02, 0.02], [0.14, 0.0], [0.24, 0.12]], color: ice },
-    { pts: [[0.92, 0.18], [1.02, 0.02], [0.86, 0.0], [0.76, 0.12]], color: ice },
-    { pts: [[0.18, 0.62], [0.02, 0.48], [0.14, 0.4], [0.3, 0.54]], color: ice },
-    { pts: [[0.82, 0.62], [0.98, 0.48], [0.86, 0.4], [0.7, 0.54]], color: ice },
+    { pts: [[0.5, 0.98], [0.14, 0.7], [0.28, 0.58], [0.5, 0.8], [0.72, 0.58], [0.86, 0.7]], color: navy },
+    { pts: [[0.5, 0.8], [0.06, 0.52], [0.2, 0.4], [0.5, 0.64], [0.8, 0.4], [0.94, 0.52]], color: royal },
+    { pts: [[0.5, 0.6], [0.0, 0.32], [0.16, 0.2], [0.5, 0.44], [0.84, 0.2], [1.0, 0.32]], color: ice },
+    { pts: [[0.08, 0.42], [-0.02, 0.22], [0.12, 0.12], [0.26, 0.32]], color: navy },
+    { pts: [[0.92, 0.42], [1.02, 0.22], [0.88, 0.12], [0.74, 0.32]], color: navy },
+    { pts: [[0.22, 0.24], [0.04, 0.06], [0.2, 0.0], [0.38, 0.16]], color: royal },
+    { pts: [[0.78, 0.24], [0.96, 0.06], [0.8, 0.0], [0.62, 0.16]], color: royal },
+    { pts: [[0.5, 0.22], [0.32, 0.04], [0.5, 0.0], [0.68, 0.04]], color: navy },
   ]
   for (const shape of front) paintShard(board, endPoly(board, shape.pts, false), shape.color, white)
 
   const rear: { pts: [number, number][]; color: string }[] = [
-    { pts: [[0.5, 0.92], [0.1, 0.6], [0.24, 0.48], [0.5, 0.72], [0.76, 0.48], [0.9, 0.6]], color: navy },
-    { pts: [[0.5, 0.68], [0.02, 0.4], [0.16, 0.3], [0.5, 0.54], [0.84, 0.3], [0.98, 0.4]], color: royal },
-    { pts: [[0.12, 0.48], [-0.02, 0.26], [0.12, 0.16], [0.3, 0.36]], color: ice },
-    { pts: [[0.88, 0.48], [1.02, 0.26], [0.88, 0.16], [0.7, 0.36]], color: ice },
-    { pts: [[0.28, 0.32], [0.06, 0.08], [0.22, 0.0], [0.42, 0.22]], color: navy },
-    { pts: [[0.72, 0.32], [0.94, 0.08], [0.78, 0.0], [0.58, 0.22]], color: navy },
-    { pts: [[0.5, 0.32], [0.28, 0.1], [0.5, 0.0], [0.72, 0.1]], color: royal },
-    { pts: [[0.14, 0.18], [-0.02, 0.02], [0.14, 0.0], [0.28, 0.12]], color: ice },
-    { pts: [[0.86, 0.18], [1.02, 0.02], [0.86, 0.0], [0.72, 0.12]], color: ice },
-    { pts: [[0.2, 0.7], [0.02, 0.54], [0.16, 0.46], [0.34, 0.62]], color: ice },
-    { pts: [[0.8, 0.7], [0.98, 0.54], [0.84, 0.46], [0.66, 0.62]], color: ice },
+    { pts: [[0.5, 0.96], [0.12, 0.66], [0.26, 0.54], [0.5, 0.76], [0.74, 0.54], [0.88, 0.66]], color: navy },
+    { pts: [[0.5, 0.74], [0.04, 0.46], [0.18, 0.34], [0.5, 0.58], [0.82, 0.34], [0.96, 0.46]], color: royal },
+    { pts: [[0.1, 0.4], [-0.02, 0.2], [0.14, 0.1], [0.28, 0.3]], color: ice },
+    { pts: [[0.9, 0.4], [1.02, 0.2], [0.86, 0.1], [0.72, 0.3]], color: ice },
+    { pts: [[0.24, 0.26], [0.04, 0.06], [0.22, 0.0], [0.4, 0.16]], color: navy },
+    { pts: [[0.76, 0.26], [0.96, 0.06], [0.78, 0.0], [0.6, 0.16]], color: navy },
+    { pts: [[0.5, 0.24], [0.3, 0.04], [0.5, 0.0], [0.7, 0.04]], color: royal },
   ]
   for (const shape of rear) paintShard(board, endPoly(board, shape.pts, true), shape.color, white)
 }
@@ -757,10 +755,10 @@ function paintTiffany(board: Board, view: LiveryView, colors: DesignColors) {
     const cheek = (side: 1 | -1) => {
       const path = new Path2D()
       const x = (v: number) => ex(board, 0.5 + side * v)
-      path.moveTo(x(0.42), eyFront(board, 0.08))
-      path.bezierCurveTo(x(0.5), eyFront(board, 0.2), x(0.4), eyFront(board, 0.34), x(0.46), eyFront(board, 0.5))
-      path.lineTo(x(0.36), eyFront(board, 0.52))
-      path.bezierCurveTo(x(0.3), eyFront(board, 0.34), x(0.4), eyFront(board, 0.2), x(0.32), eyFront(board, 0.08))
+      path.moveTo(x(0.4), eyFront(board, 0.06))
+      path.bezierCurveTo(x(0.48), eyFront(board, 0.18), x(0.36), eyFront(board, 0.32), x(0.44), eyFront(board, 0.48))
+      path.lineTo(x(0.32), eyFront(board, 0.5))
+      path.bezierCurveTo(x(0.24), eyFront(board, 0.32), x(0.36), eyFront(board, 0.18), x(0.28), eyFront(board, 0.06))
       path.closePath()
       return path
     }
@@ -768,6 +766,17 @@ function paintTiffany(board: Board, view: LiveryView, colors: DesignColors) {
   fillPath(board, cheek(-1), mint, TAG.chrome)
   strokePath(board, cheek(1), chrome, TAG.chrome, Math.max(2, S * 0.0034))
   strokePath(board, cheek(-1), chrome, TAG.chrome, Math.max(2, S * 0.0034))
+
+  withAspect(board, ex(board, 0.5), eyFront(board, 0.16), (ctx) => {
+    ctx.font = `800 ${S * 0.07}px Montserrat, sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.lineWidth = Math.max(6, S * 0.012)
+    ctx.strokeStyle = ctx === board.ctx ? shadow : tagFill(TAG.gloss)
+    ctx.fillStyle = ctx === board.ctx ? mint : tagFill(TAG.chrome)
+    if (ctx === board.ctx) ctx.strokeText('DRIFT', 0, 0)
+    ctx.fillText('DRIFT', 0, 0)
+  })
 
   const rearSlash = (side: 1 | -1) =>
     endPoly(
@@ -927,6 +936,37 @@ function paintSaetta(board: Board, view: LiveryView, colors: DesignColors) {
     orange,
     TAG.chrome,
   )
+
+  const frontBolt = (side: 1 | -1) =>
+    endPoly(
+      board,
+      side === 1
+        ? [
+            [0.08, 0.18],
+            [0.22, 0.28],
+            [0.16, 0.22],
+            [0.3, 0.34],
+            [0.18, 0.3],
+            [0.28, 0.42],
+            [0.12, 0.32],
+            [0.2, 0.24],
+          ]
+        : [
+            [0.92, 0.18],
+            [0.78, 0.28],
+            [0.84, 0.22],
+            [0.7, 0.34],
+            [0.82, 0.3],
+            [0.72, 0.42],
+            [0.88, 0.32],
+            [0.8, 0.24],
+          ],
+      false,
+    )
+  fillPath(board, frontBolt(1), gold, TAG.chrome)
+  fillPath(board, frontBolt(-1), gold, TAG.chrome)
+  strokePath(board, frontBolt(1), '#f7f4ea', TAG.gloss, Math.max(2, S * 0.004))
+  strokePath(board, frontBolt(-1), '#f7f4ea', TAG.gloss, Math.max(2, S * 0.004))
 }
 
 function paintView(board: Board, design: LiveryId, view: LiveryView, colors: DesignColors) {
