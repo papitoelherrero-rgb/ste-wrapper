@@ -27,18 +27,18 @@ export function isCaptureMode() {
 }
 
 function framing(frame: StudioFrame, aspect: number, view: CameraView) {
-  const viewPull = view === 'side' ? 1.08 : view === 'front' || view === 'rear' ? 1.04 : view === 'roof' ? 1.02 : 1
+  const viewPull = view === 'side' ? 1.03 : view === 'front' || view === 'rear' ? 1.02 : view === 'roof' ? 1.0 : 1
   if (frame === 'full') {
-    if (aspect < 0.55) return { pull: 1.34 * viewPull, fov: 46, extraY: 0.2, targetY: -0.1 }
-    if (aspect < 0.78) return { pull: 1.28 * viewPull, fov: 44, extraY: 0.12, targetY: -0.06 }
-    return { pull: (aspect < 0.95 ? 1.1 : 1.02) * viewPull, fov: 36, extraY: 0.05, targetY: -0.03 }
+    if (aspect < 0.55) return { pull: 1.1 * viewPull, fov: 40, extraY: 0.05, targetY: -0.02 }
+    if (aspect < 0.78) return { pull: 1.08 * viewPull, fov: 38, extraY: 0.04, targetY: -0.02 }
+    return { pull: (aspect < 0.95 ? 1.02 : 0.94) * viewPull, fov: 34, extraY: 0.03, targetY: -0.02 }
   }
   if (frame === 'half') {
-    if (aspect < 1.05) return { pull: 1.12 * viewPull, fov: 40, extraY: 0.1, targetY: -0.04 }
-    return { pull: 1.0 * viewPull, fov: 34, extraY: 0.02, targetY: 0.0 }
+    if (aspect < 1.05) return { pull: 1.04 * viewPull, fov: 38, extraY: 0.04, targetY: -0.02 }
+    return { pull: 0.96 * viewPull, fov: 34, extraY: 0.02, targetY: 0.0 }
   }
-  const pull = aspect < 0.95 ? 1.16 : aspect < 1.25 ? 1.04 : aspect < 1.55 ? 0.98 : 0.94
-  return { pull: pull * viewPull, fov: 34, extraY: 0.03, targetY: 0.0 }
+  const pull = aspect < 0.95 ? 1.08 : aspect < 1.25 ? 0.96 : aspect < 1.55 ? 0.88 : 0.84
+  return { pull: pull * viewPull, fov: 33, extraY: 0.02, targetY: 0.0 }
 }
 
 function shotPose(view: CameraView, model: ModelId, frame: StudioFrame, aspect: number) {

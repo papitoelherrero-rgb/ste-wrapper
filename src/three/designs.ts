@@ -67,20 +67,21 @@ vec4 steLiverySampleZone(float slot, vec3 worldPos, vec3 worldNrm, int zone) {
   if (zone == 5 || zone == 6) {
     return ends;
   }
+  float deck = smoothstep(0.5, 0.78, N.y);
   if (zone == 3) {
-    float flank = smoothstep(0.22, 0.58, abs(N.x));
-    float rearFace = (1.0 - flank) * smoothstep(0.42, 0.82, -N.z);
-    return mix(side, ends, rearFace);
+    float flank = smoothstep(0.18, 0.5, abs(N.x));
+    float rearFace = (1.0 - flank) * (1.0 - deck) * smoothstep(0.42, 0.82, -N.z);
+    vec4 quarter = mix(side, ends, rearFace);
+    return mix(quarter, top, deck);
   }
   if (zone == 4) {
     float lid = smoothstep(0.28, 0.62, N.y);
     return mix(ends, top, lid);
   }
-  float flank = smoothstep(0.2, 0.56, abs(N.x));
-  float endFace = (1.0 - flank) * smoothstep(0.5, 0.86, abs(N.z));
+  float flank = smoothstep(0.18, 0.52, abs(N.x));
+  float endFace = (1.0 - flank) * (1.0 - deck) * smoothstep(0.48, 0.84, abs(N.z));
   vec4 body = mix(side, ends, endFace);
-  float hoodDeck = smoothstep(0.5, 0.8, N.y) * smoothstep(0.58, 0.74, n.z);
-  return mix(body, top, hoodDeck * 0.92);
+  return mix(body, top, deck);
 }
 `
 
