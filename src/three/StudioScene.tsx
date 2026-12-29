@@ -29,14 +29,14 @@ export function isCaptureMode() {
 
 function framing(frame: StudioFrame, aspect: number) {
   if (frame === 'full') {
-    if (aspect < 0.55) return { fov: 40, margin: 1.16, extraY: 0.06, targetY: -0.02 }
-    if (aspect < 0.78) return { fov: 38, margin: 1.14, extraY: 0.04, targetY: -0.01 }
-    return { fov: 34, margin: 1.18, extraY: 0.02, targetY: 0 }
+    if (aspect < 0.55) return { fov: 48, margin: 1.05, extraY: 0.1, targetY: 0.08 }
+    if (aspect < 0.78) return { fov: 42, margin: 1.08, extraY: 0.06, targetY: 0.04 }
+    return { fov: 34, margin: 1.12, extraY: 0.02, targetY: 0 }
   }
   if (frame === 'half') {
-    return { fov: aspect < 1.05 ? 36 : 34, margin: 1.22, extraY: 0.02, targetY: 0.02 }
+    return { fov: aspect < 1.05 ? 40 : 36, margin: 1.1, extraY: 0.03, targetY: 0.05 }
   }
-  return { fov: 33, margin: aspect < 1.15 ? 1.2 : 1.14, extraY: 0.02, targetY: 0 }
+  return { fov: 33, margin: aspect < 1.15 ? 1.12 : 1.08, extraY: 0.02, targetY: 0 }
 }
 
 function fitDistance(view: CameraView, model: ModelId, aspect: number, fov: number, margin: number) {
@@ -45,22 +45,26 @@ function fitDistance(view: CameraView, model: ModelId, aspect: number, fov: numb
   const hHalf = vHalf * Math.max(aspect, 0.2)
   let spanX = spec.width
   let spanY = spec.height
-  let depth = Math.hypot(spec.length, spec.width) * 0.42
+  let depth = Math.hypot(spec.length, spec.width) * 0.34
   if (view === 'side') {
-    spanX = spec.length
-    spanY = spec.height * 1.12
-    depth = spec.width * 0.55
+    spanX = spec.length * 1.04
+    spanY = spec.height * 1.16
+    depth = spec.width * 0.48
   } else if (view === 'front' || view === 'rear') {
-    spanX = spec.width * 1.22
-    spanY = spec.height * 1.2
-    depth = spec.length * 0.52
+    spanX = spec.width * 1.18
+    spanY = spec.height * 1.18
+    depth = spec.length * 0.46
   } else if (view === 'roof') {
-    spanX = spec.width * 1.22
-    spanY = spec.length * 1.12
-    depth = spec.height * 0.35
+    spanX = spec.width * 1.18
+    spanY = spec.length * 1.08
+    depth = spec.height * 0.32
+  } else if (aspect < 0.7) {
+    spanX = spec.length * 0.7 + spec.width * 0.52
+    spanY = spec.height * 1.22
+    depth = Math.hypot(spec.length, spec.width) * 0.26
   } else {
-    spanX = spec.length * 0.82 + spec.width * 0.7
-    spanY = spec.height * 1.28
+    spanX = spec.length * 0.76 + spec.width * 0.58
+    spanY = spec.height * 1.22
   }
   const distW = (spanX * margin) / (2 * hHalf)
   const distH = (spanY * margin) / (2 * vHalf)
