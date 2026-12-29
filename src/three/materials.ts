@@ -382,7 +382,7 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
 export function createForcedPaintMaterial(zone: number): THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } } {
   const material = createPaintMaterial()
   material.userData.uniforms.uForceZone.value = zone
-  material.customProgramCacheKey = () => `ste-paint-zones-v12-force-${zone}`
+  material.customProgramCacheKey = () => `ste-paint-zones-v14-force-${zone}`
   return material
 }
 
@@ -400,7 +400,7 @@ export function createPaintMaterial(): THREE.MeshPhysicalMaterial & { userData: 
     clearcoatRoughness: 0.06,
     envMapIntensity: 1.15,
   }) as THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } }
-  bindPaintShader(material, uniforms, 'ste-paint-zones-v12')
+  bindPaintShader(material, uniforms, 'ste-paint-zones-v14')
   return material
 }
 
@@ -501,7 +501,7 @@ export function createMirrorTrimMaterial(
          if (steClassifyZone(vSteWorldPos, vSteWorldNormal) == 7) metalnessFactor = uZoneMetal[7];`,
       )
   }
-  material.customProgramCacheKey = () => 'ste-mirror-trim-v8'
+  material.customProgramCacheKey = () => 'ste-mirror-trim-v10'
   return material
 }
 
@@ -686,13 +686,14 @@ export function applyTrimMaterial(material: THREE.MeshPhysicalMaterial, dechrome
 
 export function createRimMaterial(original: THREE.Material): THREE.MeshPhysicalMaterial {
   const src = original as THREE.MeshStandardMaterial
+  const capture = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('capture') === '1'
   const material = new THREE.MeshPhysicalMaterial({
-    color: src.color ? src.color.clone() : new THREE.Color('#ffffff'),
+    color: src.color ? src.color.clone() : new THREE.Color(capture ? '#8d9298' : '#ffffff'),
     map: src.map ?? null,
-    metalness: src.metalness ?? 0.7,
-    roughness: src.roughness ?? 0.35,
+    metalness: capture ? 0.42 : (src.metalness ?? 0.7),
+    roughness: capture ? 0.48 : (src.roughness ?? 0.35),
     normalMap: src.normalMap ?? null,
-    metalnessMap: src.metalnessMap ?? null,
+    metalnessMap: capture ? null : (src.metalnessMap ?? null),
     roughnessMap: src.roughnessMap ?? null,
   })
   const uniforms = {
@@ -820,6 +821,12 @@ export function applyRimMaterial(material: THREE.MeshPhysicalMaterial, config: C
   } else if (config.rims === 'stock') {
     uniforms.uWheelWrap.value = 0
     uniforms.uRimTint.value = 0
+    const capture = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('capture') === '1'
+    if (capture) {
+      material.metalness = 0.38
+      material.roughness = 0.5
+      material.envMapIntensity = 0.35
+    }
   } else {
     const rim = RIM_COLORS[config.rims]
     uniforms.uWheelWrap.value = 0
