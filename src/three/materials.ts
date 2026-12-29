@@ -382,7 +382,7 @@ function bindPaintShader(material: THREE.MeshPhysicalMaterial, uniforms: PaintUn
 export function createForcedPaintMaterial(zone: number): THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } } {
   const material = createPaintMaterial()
   material.userData.uniforms.uForceZone.value = zone
-  material.customProgramCacheKey = () => `ste-paint-zones-v21-force-${zone}`
+  material.customProgramCacheKey = () => `ste-paint-zones-v23-force-${zone}`
   return material
 }
 
@@ -400,7 +400,7 @@ export function createPaintMaterial(): THREE.MeshPhysicalMaterial & { userData: 
     clearcoatRoughness: 0.06,
     envMapIntensity: 1.15,
   }) as THREE.MeshPhysicalMaterial & { userData: { uniforms: PaintUniforms } }
-  bindPaintShader(material, uniforms, 'ste-paint-zones-v21')
+  bindPaintShader(material, uniforms, 'ste-paint-zones-v23')
   return material
 }
 
@@ -501,7 +501,7 @@ export function createMirrorTrimMaterial(
          if (steClassifyZone(vSteWorldPos, vSteWorldNormal) == 7) metalnessFactor = uZoneMetal[7];`,
       )
   }
-  material.customProgramCacheKey = () => 'ste-mirror-trim-v13'
+  material.customProgramCacheKey = () => 'ste-mirror-trim-v14'
   return material
 }
 
@@ -773,7 +773,7 @@ export function createRimMaterial(original: THREE.Material): THREE.MeshPhysicalM
          }`,
       )
   }
-  material.customProgramCacheKey = () => 'ste-rim-zones-v6'
+  material.customProgramCacheKey = () => 'ste-rim-zones-v7'
   return material
 }
 

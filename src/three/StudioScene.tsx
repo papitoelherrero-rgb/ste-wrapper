@@ -2,6 +2,7 @@ import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useRef } from 'react'
 import * as THREE from 'three'
+import { MODELS } from '../data'
 import type { CameraView, ConfigState, ModelId } from '../types'
 import { CarModel } from './CarModel'
 
@@ -26,36 +27,62 @@ export function isCaptureMode() {
   return typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('capture') === '1'
 }
 
-function framing(frame: StudioFrame, aspect: number, view: CameraView) {
-  const viewPull = view === 'side' ? 1.03 : view === 'front' || view === 'rear' ? 1.02 : view === 'roof' ? 1.0 : 1
+function framing(frame: StudioFrame, aspect: number) {
   if (frame === 'full') {
-    if (aspect < 0.55) return { pull: 1.28 * viewPull, fov: 45, extraY: 0.16, targetY: -0.08, shiftX: 0 }
-    if (aspect < 0.78) return { pull: 1.24 * viewPull, fov: 43, extraY: 0.1, targetY: -0.05, shiftX: 0 }
-    return { pull: (aspect < 0.95 ? 1.02 : 0.94) * viewPull, fov: 34, extraY: 0.03, targetY: -0.02, shiftX: 0 }
+    if (aspect < 0.55) return { fov: 40, margin: 1.16, extraY: 0.06, targetY: -0.02 }
+    if (aspect < 0.78) return { fov: 38, margin: 1.14, extraY: 0.04, targetY: -0.01 }
+    return { fov: 34, margin: 1.18, extraY: 0.02, targetY: 0 }
   }
   if (frame === 'half') {
-    if (aspect < 1.05) return { pull: 0.9 * viewPull, fov: 36, extraY: 0.02, targetY: 0.04, shiftX: 0 }
-    return { pull: 0.92 * viewPull, fov: 33, extraY: 0.01, targetY: 0.02, shiftX: 0 }
+    return { fov: aspect < 1.05 ? 36 : 34, margin: 1.22, extraY: 0.02, targetY: 0.02 }
   }
-  const pull = aspect < 0.95 ? 1.08 : aspect < 1.25 ? 0.96 : aspect < 1.55 ? 0.88 : 0.84
-  return { pull: pull * viewPull, fov: 33, extraY: 0.02, targetY: 0.0, shiftX: 0 }
+  return { fov: 33, margin: aspect < 1.15 ? 1.2 : 1.14, extraY: 0.02, targetY: 0 }
+}
+
+function fitDistance(view: CameraView, model: ModelId, aspect: number, fov: number, margin: number) {
+  const spec = MODELS[model]
+  const vHalf = Math.tan((fov * Math.PI) / 360)
+  const hHalf = vHalf * Math.max(aspect, 0.2)
+  let spanX = spec.width
+  let spanY = spec.height
+  let depth = Math.hypot(spec.length, spec.width) * 0.42
+  if (view === 'side') {
+    spanX = spec.length
+    spanY = spec.height * 1.12
+    depth = spec.width * 0.55
+  } else if (view === 'front' || view === 'rear') {
+    spanX = spec.width * 1.22
+    spanY = spec.height * 1.2
+    depth = spec.length * 0.52
+  } else if (view === 'roof') {
+    spanX = spec.width * 1.22
+    spanY = spec.length * 1.12
+    depth = spec.height * 0.35
+  } else {
+    spanX = spec.length * 0.82 + spec.width * 0.7
+    spanY = spec.height * 1.28
+  }
+  const distW = (spanX * margin) / (2 * hHalf)
+  const distH = (spanY * margin) / (2 * vHalf)
+  return Math.max(distW, distH) + depth
 }
 
 function shotPose(view: CameraView, model: ModelId, frame: StudioFrame, aspect: number) {
   const lift = model === 'urus' ? 0.22 : 0
   const preset = VIEWS[view]
-  const shot = framing(frame, aspect, view)
+  const shot = framing(frame, aspect)
+  const target = new THREE.Vector3(
+    preset.target[0],
+    preset.target[1] + lift * 0.4 + shot.targetY,
+    preset.target[2],
+  )
+  const direction = new THREE.Vector3(preset.pos[0], preset.pos[1] + lift + shot.extraY, preset.pos[2]).sub(target)
+  if (direction.lengthSq() < 0.0001) direction.set(0, 1, 0.2)
+  direction.normalize()
+  const distance = fitDistance(view, model, aspect, shot.fov, shot.margin)
   return {
-    position: new THREE.Vector3(
-      preset.pos[0] * shot.pull,
-      preset.pos[1] + lift + shot.extraY,
-      preset.pos[2] * shot.pull,
-    ),
-    target: new THREE.Vector3(
-      preset.target[0] + shot.shiftX,
-      preset.target[1] + lift * 0.4 + shot.targetY,
-      preset.target[2],
-    ),
+    position: target.clone().addScaledVector(direction, distance),
+    target,
     fov: shot.fov,
   }
 }
@@ -177,7 +204,7 @@ function Showroom({ capture }: { capture: boolean }) {
   return (
     <>
       <color attach="background" args={['#050505']} />
-      <fog attach="fog" args={['#050505', 12, 26]} />
+      <fog attach="fog" args={['#050505', 18, 36]} />
       <ambientLight intensity={capture ? 0.62 : 0.22} />
       <directionalLight
         castShadow={!capture}
@@ -248,8 +275,8 @@ export function StudioScene({
         dampingFactor={0.08}
         enablePan={false}
         minDistance={2.15}
-        maxDistance={18}
-        minPolarAngle={0.18}
+        maxDistance={22}
+        minPolarAngle={0.04}
         maxPolarAngle={Math.PI / 2 - 0.06}
         target={[0, 0.62, 0]}
       />

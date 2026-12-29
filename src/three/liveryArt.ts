@@ -363,12 +363,12 @@ function paintAmg(board: Board, view: LiveryView, colors: DesignColors) {
 
     const rear = new Path2D()
     rear.moveTo(sx(board, -0.02), sy(board, 0.15))
-    rear.lineTo(sx(board, 0.36), sy(board, 0.16))
-    rear.bezierCurveTo(sx(board, 0.42), sy(board, 0.34), sx(board, 0.38), sy(board, 0.58), sx(board, 0.2), sy(board, 0.8))
-    rear.lineTo(sx(board, -0.02), sy(board, 0.88))
+    rear.lineTo(sx(board, 0.4), sy(board, 0.16))
+    rear.bezierCurveTo(sx(board, 0.46), sy(board, 0.36), sx(board, 0.4), sy(board, 0.6), sx(board, 0.22), sy(board, 0.82))
+    rear.lineTo(sx(board, -0.02), sy(board, 0.9))
     rear.closePath()
     fillPath(board, rear, black, TAG.gloss)
-    paintStars(board, rear, star, sx(board, 0.28), sy(board, 0.68), 3, 3, S * 0.1, S * 0.046)
+    paintStars(board, rear, star, sx(board, 0.3), sy(board, 0.7), 4, 3, S * 0.078, S * 0.05)
 
     const roofRail = new Path2D()
     roofRail.moveTo(sx(board, 0.62), sy(board, 0.76))
@@ -396,9 +396,9 @@ function paintAmg(board: Board, view: LiveryView, colors: DesignColors) {
       strokePath(board, ring, ink, TAG.gloss, Math.max(1.8, r * 0.16))
       fillPath(board, starPath(sx(board, z), sy(board, y), r * 0.9, board.stretchX), ink, TAG.gloss)
     }
-    starOnMint(0.18, 0.63, S * 0.042)
-    starOnMint(0.12, 0.71, S * 0.04)
-    starOnMint(0.055, 0.79, S * 0.038)
+    starOnMint(0.2, 0.6, S * 0.04)
+    starOnMint(0.13, 0.68, S * 0.038)
+    starOnMint(0.06, 0.76, S * 0.036)
 
     const blade = new Path2D()
     blade.moveTo(sx(board, 1.02), sy(board, 0.42))
@@ -428,22 +428,22 @@ function paintAmg(board: Board, view: LiveryView, colors: DesignColors) {
       [0.08, 0.22],
     ])
     fillPath(board, tail, black, TAG.gloss)
-    paintStars(board, tail, star, tx(board, 0.18), ty(board, 0.15), 4, 2, S * 0.2, S * 0.042)
+    paintStars(board, tail, star, tx(board, 0.16), ty(board, 0.16), 5, 2, S * 0.16, S * 0.04)
 
     const hood = new Path2D()
-    hood.moveTo(tx(board, 0.18), ty(board, 0.56))
-    hood.bezierCurveTo(tx(board, 0.2), ty(board, 0.78), tx(board, 0.3), ty(board, 0.97), tx(board, 0.5), ty(board, 0.999))
-    hood.bezierCurveTo(tx(board, 0.7), ty(board, 0.97), tx(board, 0.8), ty(board, 0.78), tx(board, 0.82), ty(board, 0.56))
+    hood.moveTo(tx(board, 0.22), ty(board, 0.58))
+    hood.bezierCurveTo(tx(board, 0.24), ty(board, 0.78), tx(board, 0.32), ty(board, 0.96), tx(board, 0.5), ty(board, 0.995))
+    hood.bezierCurveTo(tx(board, 0.68), ty(board, 0.96), tx(board, 0.76), ty(board, 0.78), tx(board, 0.78), ty(board, 0.58))
     hood.closePath()
     fillPath(board, hood, black, TAG.gloss)
 
     const blade = (side: 1 | -1) => {
       const path = new Path2D()
       const x = (v: number) => tx(board, 0.5 + side * v)
-      path.moveTo(x(0.028), ty(board, 0.99))
-      path.bezierCurveTo(x(0.14), ty(board, 0.94), x(0.26), ty(board, 0.8), x(0.32), ty(board, 0.6))
-      path.lineTo(x(0.2), ty(board, 0.59))
-      path.bezierCurveTo(x(0.15), ty(board, 0.78), x(0.08), ty(board, 0.9), x(0.01), ty(board, 0.955))
+      path.moveTo(x(0.07), ty(board, 0.985))
+      path.bezierCurveTo(x(0.16), ty(board, 0.93), x(0.28), ty(board, 0.8), x(0.34), ty(board, 0.6))
+      path.lineTo(x(0.24), ty(board, 0.59))
+      path.bezierCurveTo(x(0.18), ty(board, 0.78), x(0.12), ty(board, 0.9), x(0.045), ty(board, 0.95))
       path.closePath()
       return path
     }
@@ -490,7 +490,7 @@ function paintAmg(board: Board, view: LiveryView, colors: DesignColors) {
 
   const rearFace = new Path2D()
   rearFace.rect(S * 0.08, S * 0.54, S * 0.84, S * 0.4)
-    paintStars(board, rearFace, star, ex(board, 0.16), eyRear(board, 0.76), 4, 3, S * 0.2, S * 0.05)
+    paintStars(board, rearFace, star, ex(board, 0.14), eyRear(board, 0.78), 5, 3, S * 0.16, S * 0.046)
 
   const corner = (side: 1 | -1) =>
     endPoly(
@@ -747,16 +747,16 @@ function paintTiffany(board: Board, view: LiveryView, colors: DesignColors) {
     return
   }
 
-  const cheek = (side: 1 | -1) => {
-    const path = new Path2D()
-    const x = (v: number) => ex(board, 0.5 + side * v)
-    path.moveTo(x(0.26), eyFront(board, 0.06))
-    path.bezierCurveTo(x(0.46), eyFront(board, 0.22), x(0.28), eyFront(board, 0.4), x(0.48), eyFront(board, 0.6))
-    path.lineTo(x(0.3), eyFront(board, 0.62))
-    path.bezierCurveTo(x(0.16), eyFront(board, 0.42), x(0.3), eyFront(board, 0.24), x(0.14), eyFront(board, 0.06))
-    path.closePath()
-    return path
-  }
+    const cheek = (side: 1 | -1) => {
+      const path = new Path2D()
+      const x = (v: number) => ex(board, 0.5 + side * v)
+      path.moveTo(x(0.34), eyFront(board, 0.08))
+      path.bezierCurveTo(x(0.48), eyFront(board, 0.22), x(0.36), eyFront(board, 0.38), x(0.46), eyFront(board, 0.56))
+      path.lineTo(x(0.34), eyFront(board, 0.58))
+      path.bezierCurveTo(x(0.26), eyFront(board, 0.4), x(0.36), eyFront(board, 0.24), x(0.24), eyFront(board, 0.08))
+      path.closePath()
+      return path
+    }
   fillPath(board, cheek(1), mint, TAG.chrome)
   fillPath(board, cheek(-1), mint, TAG.chrome)
   strokePath(board, cheek(1), chrome, TAG.chrome, Math.max(2, S * 0.0034))

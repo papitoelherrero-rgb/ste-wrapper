@@ -69,23 +69,27 @@ vec4 steLiverySampleZone(float slot, vec3 worldPos, vec3 worldNrm, int zone) {
   float endV = mix(n.y * 0.5, 0.5 + n.y * 0.5, frontFace);
   vec4 ends = steLiveryTex(uLiveryEnds, vec2(endU, endV), slot);
   if (zone == 0) {
-    float lip = smoothstep(0.62, 0.28, N.y) * smoothstep(0.7, 0.92, N.z);
-    return mix(top, ends, lip * 0.22);
+    float lip = smoothstep(0.55, 0.22, N.y) * smoothstep(0.62, 0.9, N.z);
+    return mix(top, ends, lip * 0.18);
   }
   if (zone == 2) {
     return top;
   }
   if (zone == 5 || zone == 6) {
-    float deck = smoothstep(0.62, 0.84, N.y);
-    return mix(ends, top, deck * 0.35);
+    float flank = smoothstep(0.42, 0.72, abs(N.x)) * (1.0 - smoothstep(0.55, 0.82, abs(N.z)));
+    float deck = smoothstep(0.7, 0.9, N.y);
+    vec4 face = mix(ends, side, flank);
+    return mix(face, top, deck * 0.22);
   }
   if (zone == 4) {
-    float lid = smoothstep(0.34, 0.52, N.y);
+    float lid = smoothstep(0.28, 0.58, N.y);
     return mix(ends, top, lid);
   }
   if (zone == 1 || zone == 3) {
-    float deck = smoothstep(0.42, 0.62, N.y);
-    return mix(side, top, deck);
+    float deck = smoothstep(0.68, 0.86, N.y);
+    float nose = smoothstep(0.55, 0.82, abs(N.z)) * (1.0 - smoothstep(0.35, 0.62, abs(N.x)));
+    vec4 flank = mix(side, top, deck);
+    return mix(flank, ends, nose * 0.35);
   }
   return steLiveryPick(side, top, ends, N);
 }
